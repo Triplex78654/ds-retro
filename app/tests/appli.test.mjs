@@ -69,6 +69,9 @@ function preparerJeux() {
   fs.mkdirSync(path.join(d, "sous", "CUSA00001", "sce_sys"), { recursive: true });
   fs.writeFileSync(path.join(d, "sous", "CUSA00001", "eboot.bin"), "e");
   fs.writeFileSync(path.join(d, "sous", "CUSA00001", "sce_sys", "param.sfo"), "p");
+  fs.mkdirSync(path.join(d, "sous", "CUSA00001-patch", "sce_sys"), { recursive: true });
+  fs.writeFileSync(path.join(d, "sous", "CUSA00001-patch", "eboot.bin"), "e");
+  fs.writeFileSync(path.join(d, "sous", "CUSA00001-patch", "sce_sys", "param.sfo"), "p");
   fs.writeFileSync(path.join(d, "notes.txt"), "pas un jeu");
   return d;
 }
@@ -232,4 +235,35 @@ test("xemu : chemins des fichiers système écrits dans xemu.toml, sans toucher 
   assert.doesNotMatch(toml, /flashrom_path/);
   // PS4 : le dossier du jeu donne son eboot.bin à shadPS4.
   assert.equal(emulateurs.ebootDe(path.join(tmp, "jeux", "sous", "CUSA00001")), path.join(tmp, "jeux", "sous", "CUSA00001", "eboot.bin"));
+});
+
+test("shadPS4 : modules et polices de la PS4 rangés dans user/", async () => {
+  const Module = require("node:module");
+  const charger = Module._load;
+  const donnees = path.join(tmp, "donnees-ps4");
+  const ici = require.resolve(path.join(racine, "emulateurs.js"));
+  delete require.cache[ici];
+  Module._load = function (r, ...a) { return r === "electron" ? { app: { getPath: () => donnees }, net: {} } : charger.call(this, r, ...a); };
+  let emulateurs;
+  try { emulateurs = require(ici); } finally { Module._load = charger; delete require.cache[ici]; }
+  const emu = path.join(donnees, "emulateurs", "ps4");
+  fs.mkdirSync(emu, { recursive: true }); fs.writeFileSync(path.join(emu, "shadPS4.exe"), "");
+  // Copie FTP de la PS4 : system/common/lib (modules) et preinst/common/font + system/common/font2 (polices).
+  const ps4 = path.join(tmp, "copie-ps4");
+  fs.mkdirSync(path.join(ps4, "system", "common", "lib"), { recursive: true });
+  fs.mkdirSync(path.join(ps4, "system", "common", "font2"), { recursive: true });
+  fs.mkdirSync(path.join(ps4, "preinst", "common", "font"), { recursive: true });
+  for (const n of ["libSceNgs2.sprx", "libSceFont.sprx", "libSceAutre.sprx", "lisez-moi.txt"]) fs.writeFileSync(path.join(ps4, "system", "common", "lib", n), "m");
+  fs.writeFileSync(path.join(ps4, "preinst", "common", "font", "a.otf"), "f");
+  fs.writeFileSync(path.join(ps4, "system", "common", "font2", "b.otf"), "f");
+  const rien = () => {};
+  await emulateurs.importerSysteme("ps4", "modules", [path.join(ps4, "system", "common", "lib")], rien);
+  await emulateurs.importerSysteme("ps4", "polices", [ps4], rien);
+  assert.deepEqual(fs.readdirSync(path.join(emu, "user", "sys_modules")).sort(), ["libSceAutre.sprx", "libSceFont.sprx", "libSceNgs2.sprx"]);
+  assert.ok(fs.existsSync(path.join(emu, "user", "fonts", "font", "a.otf")));
+  assert.ok(fs.existsSync(path.join(emu, "user", "fonts", "font2", "b.otf")));
+  const sys = emulateurs.etatSysteme("ps4", path.join(emu, "shadPS4.exe"));
+  assert.equal(sys.modules.detail, "2/15 modules utiles");
+  assert.equal(sys.polices.detail, "font + font2");
+  await assert.rejects(emulateurs.importerSysteme("ps4", "polices", [path.join(ps4, "system", "common", "lib")], rien), /Pas de polices PS4/);
 });

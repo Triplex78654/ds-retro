@@ -23,7 +23,7 @@
     xbox: { nom: "Xbox", annee: 2001, sigle: "XB", support: "dvd", externe: "xemu", h: 120, extensions: [".iso"], formats: "Tes jeux Xbox : un .iso au format xiso (avec la boot ROM, le BIOS et le disque dur de ta Xbox)." },
     x360: { nom: "Xbox 360", annee: 2005, sigle: "360", support: "dvd", externe: "Xenia Canary", h: 100, extensions: [".iso"], formats: "Tes jeux Xbox 360 : un .iso. Aucun BIOS à ajouter." },
     ps3: { nom: "PlayStation 3", annee: 2006, sigle: "PS3", support: "bluray", externe: "RPCS3", h: 0, dossiers: true, extensions: [".iso"], formats: "Tes jeux PS3 : un dossier de jeu (avec PS3_GAME ou EBOOT.BIN dedans) ou un .iso." },
-    ps4: { nom: "PlayStation 4", annee: 2013, sigle: "PS4", support: "bluray", externe: "shadPS4", h: 215, dossiers: true, extensions: [], formats: "Tes jeux PS4 : le dossier du jeu (CUSA…, avec eboot.bin et sce_sys dedans), sorti de ta PS4. Les .pkg ne sont pas lus directement.",
+    ps4: { nom: "PlayStation 4", annee: 2013, sigle: "PS4", support: "bluray", externe: "shadPS4", h: 215, dossiers: true, extensions: [], formats: "Tes jeux PS4 : le dossier du jeu (CUSA…, avec eboot.bin et sce_sys dedans), sorti de ta PS4. Sa mise à jour (CUSA…-patch) se pose juste à côté. Les .pkg ne sont pas lus directement.",
       aide: "Émulation PS4 encore jeune : seule une partie des jeux tourne bien. Regarde la liste de compatibilité de shadPS4 (github.com/shadps4-compatibility/shadps4-game-compatibility) avant de copier un gros jeu." },
   };
   for (const [id, c] of Object.entries(CONSOLES)) { c.id = id; c.page = "salon.html?console=" + encodeURIComponent(id); }

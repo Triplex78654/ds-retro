@@ -111,7 +111,7 @@ ipcMain.handle("systeme-importer", async (e, c, quoi, enDossier) => {
   const f = BrowserWindow.fromWebContents(e.sender);
   const choix = await dialog.showOpenDialog(f, {
     title: def.titre,
-    properties: enDossier && def.dossierPossible ? ["openDirectory"] : ["openFile"].concat(def.plusieurs ? ["multiSelections"] : []),
+    properties: (enDossier || def.dossierSeul) && def.dossierPossible ? ["openDirectory"] : ["openFile"].concat(def.plusieurs ? ["multiSelections"] : []),
     filters: enDossier ? [] : def.filtres.concat([{ name: "Tous les fichiers", extensions: ["*"] }]),
   });
   if (choix.canceled || !choix.filePaths.length) return { ok: false, annule: true };

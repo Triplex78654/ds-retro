@@ -423,8 +423,11 @@
         b.addEventListener("click", () => importer(quoi, dossier));
         actions.appendChild(b);
       };
-      bouton(f.present ? "Remplacer" : "Choisir le fichier", false);
-      if (f.dossierPossible) bouton("Choisir un dossier", true);
+      if (f.dossierSeul) bouton(f.present ? "Remplacer" : "Choisir le dossier", true);
+      else {
+        bouton(f.present ? "Remplacer" : "Choisir le fichier", false);
+        if (f.dossierPossible) bouton("Choisir un dossier", true);
+      }
       ul.appendChild(li);
     }
   }

@@ -194,7 +194,8 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
       return;
     }
     if (profondeur > 0 && await estJeuPs4(dossier, new Set(liste.map(e => e.name)))) {
-      trouves.push({ console: "ps4", chemin: dossier, nom: path.basename(dossier), dossier: true });
+      // CUSA…-patch = mise à jour d'un jeu (shadPS4 la prend à côté du jeu), pas un jeu à part. « -app » vient de ftpdump.
+      if (!/-patch$/i.test(path.basename(dossier))) trouves.push({ console: "ps4", chemin: dossier, nom: path.basename(dossier).replace(/-app$/i, ""), dossier: true });
       return;
     }
     for (const e of liste) {

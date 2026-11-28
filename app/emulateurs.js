@@ -60,7 +60,8 @@ const EMULATEURS = {
     args: jeu => ["--fullscreen", "true", ebootDe(jeu)],
     portable: dir => fs.mkdirSync(path.join(dir, "user", "sys_modules"), { recursive: true }),
     systeme: {
-      modules: { titre: "Modules système PS4", obligatoire: false, aide: "Le dossier sys_modules (fichiers .sprx) sorti de ta PS4. Beaucoup de jeux en ont besoin.", filtres: [{ name: "Modules PS4", extensions: ["sprx"] }], plusieurs: true, dossierPossible: true },
+      modules: { titre: "Modules système PS4", obligatoire: false, aide: "Les fichiers .sprx du dossier /system/common/lib de ta PS4, copiés par FTP avec déchiffrement (GoldHEN par exemple). Choisis le dossier entier : Rétro garde les .sprx. Ils améliorent la compatibilité de beaucoup de jeux.", filtres: [{ name: "Modules PS4", extensions: ["sprx"] }], plusieurs: true, dossierPossible: true },
+      polices: { titre: "Polices PS4", obligatoire: false, aide: "Les dossiers font (dans /preinst/common) et font2 (dans /system/common) de ta PS4. Choisis l'un, l'autre, ou un dossier qui contient les deux. Certains jeux en ont besoin pour afficher leur texte.", filtres: [], dossierPossible: true, dossierSeul: true },
     },
   },
   // Xbox d'origine : xemu. Un xemu.toml à côté de l'exe = mode portable ; Rétro y écrit le chemin des fichiers système.
@@ -81,6 +82,10 @@ const EMULATEURS = {
     portable: dir => { if (!fs.existsSync(path.join(dir, "portable.txt"))) fs.writeFileSync(path.join(dir, "portable.txt"), ""); },
   },
 };
+
+// Modules PS4 que shadPS4 sait utiliser (liste de son guide de démarrage).
+const MODULES_PS4 = ["libSceAudiodec", "libSceCesCs", "libSceFont", "libSceFontFt", "libSceFreeTypeOt", "libSceJpegDec", "libSceJpegEnc",
+  "libSceJson", "libSceJson2", "libSceLibcInternal", "libSceNgs2", "libScePngEnc", "libSceRtc", "libSceSystemGesture", "libSceUlt"].map(n => n.toLowerCase() + ".sprx");
 
 // Jeu PS4 : on accepte le dossier du jeu (avec eboot.bin) ou le fichier eboot.bin lui-même.
 function ebootDe(jeu) {
@@ -260,11 +265,19 @@ function etatSysteme(c, exe) {
     if (c === "switch" && cle === "firmware") { const n = compter(["user", "nand", "system", "Contents", "registered"], f => /\.nca$/i.test(f)); present = n > 0; detail = n ? n + " fichiers" : ""; }
     if (c === "ps2" && cle === "bios") { const n = compter(["bios"], f => !f.startsWith(".")); present = n > 0; detail = n ? n + (n > 1 ? " fichiers" : " fichier") : ""; }
     if (c === "ps3" && cle === "firmware") { present = a(["dev_flash", "vsh", "module", "vsh.self"]); detail = present ? "installé" : ""; }
-    if (c === "ps4" && cle === "modules") { const n = compter(["user", "sys_modules"], f => /\.sprx$/i.test(f)); present = n > 0; detail = n ? n + " modules" : ""; }
+    if (c === "ps4" && cle === "modules") {
+      const n = compter(["user", "sys_modules"], f => /\.sprx$/i.test(f));
+      const utiles = compter(["user", "sys_modules"], f => MODULES_PS4.includes(f.toLowerCase()));
+      present = n > 0; detail = n ? `${utiles}/${MODULES_PS4.length} modules utiles` : "";
+    }
+    if (c === "ps4" && cle === "polices") {
+      const ok = ["font", "font2"].filter(n => compter(["user", "fonts", n], () => true) > 0);
+      present = ok.length > 0; detail = ok.join(" + ");
+    }
     if (c === "xbox" && cle === "bootrom") { present = a(["systeme", "mcpx.bin"]); detail = present ? "mcpx.bin" : ""; }
     if (c === "xbox" && cle === "flash") { present = a(["systeme", "flash.bin"]); detail = present ? "flash.bin" : ""; }
     if (c === "xbox" && cle === "disque") { const n = dir && disqueXemu(dir); present = Boolean(n); detail = n || ""; }
-    r[cle] = { titre: def.titre, aide: def.aide, obligatoire: def.obligatoire, present, detail, filtres: def.filtres, plusieurs: Boolean(def.plusieurs), dossierPossible: Boolean(def.dossierPossible) };
+    r[cle] = { titre: def.titre, aide: def.aide, obligatoire: def.obligatoire, present, detail, filtres: def.filtres, plusieurs: Boolean(def.plusieurs), dossierPossible: Boolean(def.dossierPossible), dossierSeul: Boolean(def.dossierSeul) };
   }
   return r;
 }
@@ -354,6 +367,25 @@ async function importerSysteme(c, quoi, chemins, progression) {
     for (const p of chemins) { if (fs.statSync(p).isDirectory()) fouiller(p, 0); else if (/\.sprx$/i.test(p)) sprx.push(p); }
     if (!sprx.length) throw new Error("Pas de modules PS4 ici : il faut des fichiers .sprx (dossier sys_modules de ta PS4)");
     for (const p of sprx) fs.copyFileSync(p, path.join(cible, path.basename(p)));
+  }
+
+  if (c === "ps4" && quoi === "polices") {
+    // Le joueur choisit font, font2, ou un dossier qui les contient (même un peu plus profond, comme une copie de la PS4).
+    const trouves = new Map();
+    const fouiller = (d, profondeur) => {
+      const nom = path.basename(d).toLowerCase();
+      if (nom === "font" || nom === "font2") { trouves.set(nom, d); return; }
+      if (profondeur >= 3) return;
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) fouiller(path.join(d, e.name), profondeur + 1);
+    };
+    for (const p of chemins) if (fs.statSync(p).isDirectory()) fouiller(p, 0);
+    if (!trouves.size) throw new Error("Pas de polices PS4 ici : choisis le dossier font ou font2 de ta PS4");
+    for (const [nom, source] of trouves) {
+      const cible = path.join(dir, "user", "fonts", nom);
+      progression({ etape: "extraction", texte: "Copie des polices (" + nom + ")…" });
+      fs.rmSync(cible, { recursive: true, force: true });
+      await fsp.cp(source, cible, { recursive: true });
+    }
   }
 
   if (c === "xbox") {
@@ -505,4 +537,4 @@ async function lancer(c, cheminJeu, options = {}) {
   return code;
 }
 
-module.exports = { reglerXemu, ebootDe, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { reglerXemu, ebootDe, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };

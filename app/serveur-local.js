@@ -47,7 +47,8 @@ function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }
       if (!nom) {
         return fs.readdir(racineJeux, { withFileTypes: true }, (e, liste) => {
           // Fichiers de jeux, et dossiers (jeux PS3 rangés en dossier, avec PS3_GAME ou EBOOT.BIN dedans)
-          const fichiers = e ? [] : liste.filter(f => (f.isFile() || f.isDirectory()) && !f.name.startsWith(".")).map(f => {
+          // Une mise à jour PS4 (CUSA…-patch) reste à côté de son jeu mais n'est pas un jeu en plus.
+          const fichiers = e ? [] : liste.filter(f => (f.isFile() || f.isDirectory()) && !f.name.startsWith(".") && !(dj[1] === "ps4" && f.isDirectory() && /-patch$/i.test(f.name))).map(f => {
             try {
               const st = fs.statSync(path.join(racineJeux, f.name));
               return f.isDirectory() ? { nom: f.name, taille: 0, maj: st.mtimeMs, dossier: true } : { nom: f.name, taille: st.size, maj: st.mtimeMs };
