@@ -55,6 +55,8 @@
   .systeme .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .actions-mods { display: flex; gap: 8px; margin-top: 12px; }
   #liste-mods:empty::before { content: "Aucun mod pour l'instant."; color: var(--texte-2); font-size: 13px; }
+  #liste-en-ligne:empty::before { content: "Aucun lien pour l'instant."; color: var(--texte-2); font-size: 13px; }
+  body.en-jeu #en-ligne { display: none; }
   .aide-externe { color: var(--texte-2); font-size: 13px; max-width: 980px; margin: 12px 0 0; line-height: 1.9; }
   .jeu .retirer { position: absolute; top: 8px; right: 8px; padding: 6px 9px; font-size: 12px; opacity: 0; z-index: 3; }
   .jeu:hover .retirer, .jeu .retirer:focus-visible, .jeu .retirer.arme { opacity: 1; }
@@ -145,6 +147,11 @@
       <p class="message" id="message" role="status"></p>
     </div>
     <ul class="grille-jeux" id="jeux"><li class="squelette"></li><li class="squelette"></li><li class="squelette"></li></ul>
+    <section class="systeme" id="en-ligne" aria-labelledby="titre-en-ligne">
+      <h2 id="titre-en-ligne">Catalogue en ligne</h2>
+      <p>Des sites où trouver des jeux homebrew ou libres pour cette console, que leurs auteurs autorisent à partager. Les liens s'ouvrent dans ton navigateur.</p>
+      <ul id="liste-en-ligne"></ul>
+    </section>
   </section>
   <dialog class="fenetre" id="fiche" aria-labelledby="fiche-titre">
     <form method="dialog"><button class="btn fermer" aria-label="Fermer la fiche" value="fermer">✕</button></form>
@@ -189,6 +196,7 @@
 <script src="jeux.js"></script>
 <script src="consoles-dessins.js"></script>
 <script src="commandes.js"></script>
+<script src="catalogue-en-ligne.js"></script>
 <script>
 // L'image du jeu reste lisible (capture, diffusion aux potes) : comme dans la console DS.
 (function () {
@@ -221,6 +229,15 @@
   $("nom-console").textContent = C.nom;
   $("visuel-console").innerHTML = RetroDessins.console(id); // SVG fixe de consoles-dessins.js
   $("formats").textContent = C.formats;
+  // Catalogue en ligne : liens de catalogue-en-ligne.js pour cette console (https seulement).
+  for (const l of ((window.RetroCatalogueEnLigne || {})[id] || []).filter(l => l && /^https:\/\//.test(String(l.url)))) {
+    const li = document.createElement("li"); li.className = "present";
+    li.innerHTML = '<span class="voyant" aria-hidden="true"></span><div><strong></strong><small></small></div><span class="actions"><a class="btn" target="_blank" rel="noopener noreferrer">Ouvrir</a></span>';
+    li.querySelector("strong").textContent = l.nom || new URL(l.url).hostname;
+    li.querySelector("small").textContent = l.description || new URL(l.url).hostname;
+    li.querySelector("a").href = l.url;
+    $("liste-en-ligne").appendChild(li);
+  }
   $("fichier").accept = C.extensions.join(",");
   if (C.externe) {
     $("ajouter").hidden = true;
