@@ -10,6 +10,7 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Rétro
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    INFOPLIST_KEY_UIRequiresFullScreen: YES
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 targets:
   Retro:
@@ -20,7 +21,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.retro.ios
-        PRODUCT_NAME: Rétro
+        PRODUCT_NAME: Retro
         CODE_SIGN_STYLE: Automatic
         SUPPORTS_MACCATALYST: NO
     scheme:
