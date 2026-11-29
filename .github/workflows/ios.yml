@@ -1,4 +1,4 @@
-name: iOS — compilation de vérification
+name: iOS — compilation et IPA de test
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  build-ios-simulator:
+  build-ios:
     runs-on: macos-15
     steps:
       - name: Récupérer le dépôt
@@ -49,3 +49,29 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             CODE_SIGNING_ALLOWED=NO \
             test
+
+      - name: Archiver l'application iOS sans signature
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project Retro.xcodeproj \
+            -scheme Retro \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Retro.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Créer le fichier IPA non signé
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/Retro.xcarchive/Products/Applications/Retro.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -r "$RUNNER_TEMP/Retro-unsigned.ipa" Payload
+
+      - name: Publier l'IPA comme artefact téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Retro-unsigned-IPA
+          path: ${{ runner.temp }}/Retro-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
