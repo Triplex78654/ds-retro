@@ -1,0 +1,51 @@
+name: iOS — compilation de vérification
+
+on:
+  push:
+    branches: [main, "feature/ios-foundation"]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Compiler pour le simulateur iOS
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project Retro.xcodeproj \
+            -scheme Retro \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Lancer les tests unitaires
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project Retro.xcodeproj \
+            -scheme Retro \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO \
+            test
