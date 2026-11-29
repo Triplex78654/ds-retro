@@ -95,14 +95,16 @@
   .pause small { color: var(--texte-2); text-align: center; }
   #game .ejs_menu_bar, #game .ejs_context_menu { display: none !important; }
 </style>
+<link rel="stylesheet" href="refonte.css">
 </head>
 <body>
 <header class="barre-app">
-  <a class="btn" href="accueil.html" id="accueil">← Accueil</a>
+  <a class="logo" href="accueil.html" id="accueil" aria-label="Retour à l’accueil">Rétro</a>
   <span class="pastille" aria-hidden="true"></span>
   <h1 id="titre">Console</h1>
   <nav class="nav-app" aria-label="Navigation principale">
-    <a href="bibliotheque.html">Bibliothèque</a>
+    <a href="accueil.html">Accueil</a>
+    <a href="bibliotheque.html" aria-current="page">Bibliothèque</a>
     <a href="reglages.html">Paramètres</a>
   </nav>
   <span class="espace"></span>

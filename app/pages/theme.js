@@ -4,15 +4,15 @@
   "use strict";
   const CLE = "retro-theme";
   const PALETTES = {
-    violet: { nom: "Violet néon", couleur: "#8b5cf6" },
-    bleu: { nom: "Bleu électrique", couleur: "#2f8cff" },
-    rouge: { nom: "Rouge gaming", couleur: "#ff3b5c" },
-    vert: { nom: "Vert néon", couleur: "#1fd67a" },
-    orange: { nom: "Orange premium", couleur: "#ff9419" },
-    rose: { nom: "Rose néon", couleur: "#ff4fd8" },
+    violet: { nom: "Lavande", couleur: "#978bd0" },
+    bleu: { nom: "Bleu ardoise", couleur: "#7896c4" },
+    rouge: { nom: "Terre cuite", couleur: "#c77f88" },
+    vert: { nom: "Sauge", couleur: "#75a98d" },
+    orange: { nom: "Ambre", couleur: "#c49a68" },
+    rose: { nom: "Rose poudré", couleur: "#b982a2" },
   };
   // schema : "dark" | "light" | "light dark" (suit Windows). Sombre par défaut : c'est l'identité de Rétro.
-  const DEFAUT = { palette: "violet", perso: "#8b5cf6", schema: "dark", lueur: 60, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
+  const DEFAUT = { palette: "violet", perso: "#978bd0", schema: "dark", lueur: 18, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
 
   const lire = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || "{}") }; } catch (e) { return { ...DEFAUT }; } };
   const couleurDe = p => (p.palette === "perso" ? p.perso : (PALETTES[p.palette] || PALETTES.violet).couleur);
