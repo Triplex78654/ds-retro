@@ -64,6 +64,16 @@
       <circle cx="25" cy="38" r="5" fill="#2a2c32"/><circle cx="135" cy="60" r="5" fill="#2a2c32"/>
       <g fill="#2a2c32"><circle cx="25" cy="56" r="2"/><circle cx="21" cy="60" r="2"/><circle cx="29" cy="60" r="2"/><circle cx="25" cy="64" r="2"/>
       <circle cx="135" cy="34" r="2"/><circle cx="131" cy="38" r="2"/><circle cx="139" cy="38" r="2"/><circle cx="135" cy="42" r="2"/></g>`),
+    // Switch 2 : plus grande, Joy-Con noirs avec un liseré bleu à gauche et rouge à droite
+    switch2: svg(`
+      <rect x="6" y="16" width="28" height="70" rx="12" fill="#26272d"/>
+      <rect x="126" y="16" width="28" height="70" rx="12" fill="#26272d"/>
+      <rect x="30" y="22" width="4" height="58" rx="2" fill="#18b7e6"/><rect x="126" y="22" width="4" height="58" rx="2" fill="#ff5b53"/>
+      <rect x="32" y="16" width="96" height="70" rx="3" fill="#1b1c21"/>
+      <rect x="37" y="21" width="86" height="60" rx="1" fill="#0c0d10"/><rect x="39" y="23" width="82" height="56" fill="hsl(215 35% 22%)"/>
+      <circle cx="20" cy="34" r="5.5" fill="#3a3c44"/><circle cx="140" cy="60" r="5.5" fill="#3a3c44"/>
+      <g fill="#3a3c44"><circle cx="20" cy="56" r="2"/><circle cx="16" cy="60" r="2"/><circle cx="24" cy="60" r="2"/><circle cx="20" cy="64" r="2"/>
+      <circle cx="140" cy="30" r="2"/><circle cx="136" cy="34" r="2"/><circle cx="144" cy="34" r="2"/><circle cx="140" cy="38" r="2"/></g>`),
     // PSP : console noire allongée aux bouts arrondis, écran large
     psp: svg(`
       <rect x="6" y="28" width="148" height="48" rx="24" fill="#1d1e22"/>

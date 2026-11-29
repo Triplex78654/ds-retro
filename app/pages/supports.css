@@ -57,6 +57,10 @@
 [data-support="switch"] .media { width: 64px; height: 76px; padding: 6px 0 0; align-items: start; border-radius: 7px;
   background: linear-gradient(#2c2d33, #17181c); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%, 0 14%, 7% 14%, 7% 0); }
 [data-support="switch"] .etiquette { width: 54px; height: 62px; border-radius: 3px; font-size: 16px; box-shadow: 0 0 0 2px #f2f2f2; }
+/* Switch 2 : même mini-carte, rouge */
+[data-support="switch2"] .media { width: 64px; height: 76px; padding: 6px 0 0; align-items: start; border-radius: 7px;
+  background: linear-gradient(#d8343a, #9e1d22); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%, 0 14%, 7% 14%, 7% 0); }
+[data-support="switch2"] .etiquette { width: 54px; height: 62px; border-radius: 3px; font-size: 16px; box-shadow: 0 0 0 2px #f2f2f2; }
 
 /* PSP : UMD, coque arrondie en haut avec la fenêtre qui montre le disque */
 [data-support="umd"] .media { width: 88px; height: 100px; border-radius: 44px 44px 8px 8px / 30px 30px 8px 8px; background: linear-gradient(#34363d, #1d1f24); border: 1px solid rgba(255,255,255,.12); }

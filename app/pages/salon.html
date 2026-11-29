@@ -132,7 +132,7 @@
     </section>
     <section class="systeme" id="mods" hidden aria-labelledby="titre-mods">
       <h2 id="titre-mods">Mods</h2>
-      <p>Un mod change un jeu (2 joueurs, nouveaux costumes…). Donne l'archive du mod telle quelle : l'appli la range pour Eden. Le jeu lui-même reste à part.</p>
+      <p>Un mod change un jeu (2 joueurs, nouveaux costumes…). Donne l'archive du mod telle quelle : l'appli la range pour l'émulateur (Eden ou Lichii). Le jeu lui-même reste à part.</p>
       <ul id="liste-mods"></ul>
       <div class="actions-mods"><button type="button" class="btn" id="ajouter-mod">Ajouter un mod</button><button type="button" class="btn" id="ajouter-mod-dossier">Choisir un dossier de mod</button></div>
     </section>
@@ -442,7 +442,7 @@
     if (r.ok) { await majEmulateur(); $("etat-emulateur").textContent = "C'est rangé. " + $("etat-emulateur").textContent; }
     else if (!r.annule) $("etat-emulateur").textContent = "Import impossible : " + r.erreur + ".";
   }
-  // Mods (Switch)
+  // Mods (Switch, Switch 2)
   const JEUX_CONNUS = { "0100000000010000": "Super Mario Odyssey" };
   function dessinerMods(mods) {
     $("mods").hidden = !mods;
@@ -452,7 +452,7 @@
       const li = document.createElement("li"); li.className = "present";
       li.innerHTML = '<span class="voyant" aria-hidden="true"></span><div><strong></strong><small></small></div><span class="actions"><button type="button">Retirer</button></span>';
       li.querySelector("strong").textContent = m.nom;
-      li.querySelector("small").textContent = "Pour " + (JEUX_CONNUS[m.id] || "le jeu " + m.id) + " · actif dans Eden (désactivable dans les propriétés du jeu)";
+      li.querySelector("small").textContent = "Pour " + (JEUX_CONNUS[m.id] || "le jeu " + m.id) + " · actif dans " + C.externe + " (désactivable dans les propriétés du jeu)";
       li.querySelector("button").addEventListener("click", async () => {
         const r = await retroApp.retirerMod(id, m.id, m.nom);
         if (r.ok) dessinerMods(r.etat.mods); else $("etat-emulateur").textContent = "Impossible de retirer : " + r.erreur;
@@ -468,7 +468,7 @@
     arret(); occupe = false;
     if (r.ok) {
       dessinerMods(r.etat.mods);
-      $("etat-emulateur").textContent = "Mod ajouté : " + r.mods.map(m => m.nom + " pour " + (JEUX_CONNUS[m.id] || m.id)).join(", ") + ". Lance le jeu : Eden le charge tout seul.";
+      $("etat-emulateur").textContent = "Mod ajouté : " + r.mods.map(m => m.nom + " pour " + (JEUX_CONNUS[m.id] || m.id)).join(", ") + ". Lance le jeu : " + C.externe + " le charge tout seul.";
     } else if (!r.annule) $("etat-emulateur").textContent = "Mod impossible à ajouter : " + r.erreur + ".";
   }
   $("ajouter-mod").addEventListener("click", () => ajouterMod(false));

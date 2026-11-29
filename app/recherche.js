@@ -17,6 +17,10 @@ const PAR_EXTENSION = {
 // À regarder de plus près : le même format sert à plusieurs consoles.
 // (.cue/.bin à part : l'émulateur PlayStation de l'appli les lit dans un .zip.)
 const A_LIRE = new Set([".iso", ".chd", ".pbp", ".3ds", ".zip", ".7z"]);
+// Un .nsp / .xci ne dit pas s'il est Switch ou Switch 2 : rangé en Switch 2 quand son nom ou un de ses dossiers
+// le dit (« Switch 2 », « Switch2 », « NS2 », « NX2 »).
+const INDICE_SWITCH2 = /(^|[^a-z0-9])(switch[ _-]?2|ns2|nx2)([^a-z0-9]|$)/i;
+const versionSwitch = chemin => (INDICE_SWITCH2.test(chemin) ? "switch2" : "switch");
 // Dossiers qu'on ne fouille pas (système, programmes, caches).
 const IGNORES = /^(windows|program files( \(x86\))?|programdata|\$recycle\.bin|system volume information|appdata|node_modules|\.git|steamapps|retro-site|__macosx)$/i;
 
@@ -211,7 +215,8 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
       if (!PAR_EXTENSION[ext] && !A_LIRE.has(ext)) continue;
       if (Date.now() - dernier > 250) { dernier = Date.now(); progression({ etape: "recherche", texte: "Recherche… " + trouves.length + " jeux trouvés", dossier }); }
       // Les .bin d'un .cue sont comptés avec le .cue ; un petit .zip n'est sûrement pas un jeu de salon récent : on regarde quand même.
-      const c = await consoleDe(p, sept);
+      let c = await consoleDe(p, sept);
+      if (c === "switch") c = versionSwitch(p);
       if (c) trouves.push({ console: c, chemin: p, nom: e.name });
     }
   }
@@ -244,4 +249,4 @@ function sansDoublons(trouves) {
   return [...garde.values()];
 }
 
-module.exports = { chercher, consoleDe, sansDoublons };
+module.exports = { chercher, consoleDe, sansDoublons, versionSwitch };

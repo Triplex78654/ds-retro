@@ -87,6 +87,58 @@ test("la recherche range chaque jeu dans la bonne console", async () => {
   });
 });
 
+test("Switch 2 : un jeu .nsp / .xci rangé en Switch 2 quand son nom ou son dossier le dit", () => {
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Switch 2", "Zelda OoT.xci")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "switch2", "Zelda.nsp")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Zelda Ocarina of Time [NX2].xci")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Switch", "Mario.nsp")), "switch");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Switch", "Mario Kart 8 Deluxe.nsp")), "switch");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Switch 20 jeux", "Mario.nsp")), "switch");
+});
+
+test("Lichii (Switch 2) : préversion GitHub la plus récente, version rapide ou standard", async () => {
+  const Module = require("node:module");
+  const charger = Module._load;
+  const donnees = path.join(tmp, "donnees-lichii");
+  const ici = require.resolve(path.join(racine, "emulateurs.js"));
+  delete require.cache[ici];
+  const asset = (name, digest) => ({ name, size: 10, digest, browser_download_url: "https://github.com/zortos293/Lichii/releases/download/x/" + name });
+  const sha = "sha256:" + "a".repeat(64);
+  const reponses = {
+    "https://api.github.com/repos/zortos293/Lichii/releases?per_page=15": [
+      { tag_name: "brouillon", draft: true, assets: [asset("lichii-windows-x86_64-pgo.zip")] },
+      { tag_name: "build-400", prerelease: true, assets: [asset("lichii-linux.AppImage")] },
+      { tag_name: "build-341", prerelease: true, assets: [asset("lichii-windows-x86_64.zip", sha), asset("lichii-windows-x86_64-pgo.zip", sha)] },
+    ],
+  };
+  const net = { fetch: async url => ({ ok: url in reponses, status: 404, json: async () => reponses[url] }) };
+  Module._load = function (r, ...a) { return r === "electron" ? { app: { getPath: () => donnees }, net } : charger.call(this, r, ...a); };
+  let emulateurs;
+  try { emulateurs = require(ici); } finally { Module._load = charger; delete require.cache[ici]; }
+  const e = emulateurs.EMULATEURS.switch2;
+  assert.equal(e.exe, "lichii.exe");
+  assert.deepEqual(e.args("C:\\Jeux\\Zelda.xci"), ["-f", "-g", "C:\\Jeux\\Zelda.xci"]);
+  let s = await e.source();
+  assert.equal(s.version, "build-341");
+  assert.equal(s.nom, "lichii-windows-x86_64-pgo.zip");
+  assert.equal(s.sha256, "a".repeat(64));
+  // Processeur trop ancien pour la version rapide : version standard.
+  fs.mkdirSync(path.join(donnees, "emulateurs", "switch2"), { recursive: true });
+  fs.writeFileSync(path.join(donnees, "emulateurs", "switch2", "processeur-ancien.txt"), "");
+  s = await e.source();
+  assert.equal(s.nom, "lichii-windows-x86_64.zip");
+  // Mêmes dossiers qu'Eden : clés et firmware reconnus, mods pris en charge.
+  const emu = path.join(donnees, "emulateurs", "switch2");
+  fs.writeFileSync(path.join(emu, "lichii.exe"), "");
+  fs.mkdirSync(path.join(emu, "user", "keys"), { recursive: true });
+  fs.writeFileSync(path.join(emu, "user", "keys", "prod.keys"), "k");
+  const sys = emulateurs.etatSysteme("switch2", path.join(emu, "lichii.exe"));
+  assert.equal(sys.cles.present, true);
+  assert.equal(sys.firmware.present, false);
+  assert.equal(emulateurs.edenLike("switch2"), true);
+  assert.equal(emulateurs.edenLike("ps4"), false);
+});
+
 test("la recherche ignore les projets de code, les restes de Mac et les doublons", async () => {
   const d = path.join(tmp, "doublons");
   for (const sous of ["Telechargements", "Projet/.git", "Projet/tests", "Copie", "Jeu/__MACOSX"]) fs.mkdirSync(path.join(d, sous), { recursive: true });

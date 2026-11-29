@@ -32,6 +32,17 @@ const EMULATEURS = {
       firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
     },
   },
+  // Switch 2 : Lichii, émulateur Switch 2 très expérimental dérivé d'Eden (mêmes dossiers : user/keys, user/nand, user/load).
+  // Les jeux Switch 2 ont besoin des clés et du firmware d'une Switch 2.
+  switch2: {
+    nom: "Lichii", source: sourceLichii, exe: "lichii.exe",
+    args: jeu => ["-f", "-g", jeu],
+    portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
+    systeme: {
+      cles: { titre: "Clés (prod.keys)", obligatoire: true, aide: "prod.keys et, si tu l'as, title.keys, sortis de ta Switch 2.", filtres: [{ name: "Clés Switch", extensions: ["keys"] }], plusieurs: true },
+      firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch 2 : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
+    },
+  },
   psp: {
     nom: "PPSSPP", source: () => depuisGithub("hrydgard/ppsspp", /^PPSSPP-v[\d.]+-Windows-x64\.zip$/i), exe: "PPSSPPWindows64.exe",
     args: jeu => ["--fullscreen", "--escape-exit", jeu],
@@ -83,6 +94,10 @@ const EMULATEURS = {
   },
 };
 
+// Émulateurs de la famille Eden (Switch et Switch 2) : mêmes dossiers, mêmes commandes, mêmes mods.
+const FAMILLE_EDEN = new Set(["switch", "switch2"]);
+const edenLike = c => FAMILLE_EDEN.has(c);
+
 // Modules PS4 que shadPS4 sait utiliser (liste de son guide de démarrage).
 const MODULES_PS4 = ["libSceAudiodec", "libSceCesCs", "libSceFont", "libSceFontFt", "libSceFreeTypeOt", "libSceJpegDec", "libSceJpegEnc",
   "libSceJson", "libSceJson2", "libSceLibcInternal", "libSceNgs2", "libScePngEnc", "libSceRtc", "libSceSystemGesture", "libSceUlt"].map(n => n.toLowerCase() + ".sprx");
@@ -130,9 +145,15 @@ async function json(url) {
   if (!r.ok) throw new Error("Le site de l'émulateur ne répond pas (" + r.status + ")");
   return r.json();
 }
-async function depuisGithub(depot, motif) {
-  const v = await json(`${API_GITHUB}/repos/${depot}/releases/latest`);
-  const a = (v.assets || []).find(x => motif.test(x.name));
+// avant : true pour un projet qui ne publie que des préversions (on prend la plus récente qui a un fichier Windows).
+async function depuisGithub(depot, motif, { avant = false } = {}) {
+  let v, a;
+  if (avant) {
+    const liste = await json(`${API_GITHUB}/repos/${depot}/releases?per_page=15`);
+    v = (Array.isArray(liste) ? liste : []).find(r => !r.draft && (r.assets || []).some(x => motif.test(x.name)));
+    if (!v) throw new Error("Pas de version Windows dans les dernières publications");
+  } else v = await json(`${API_GITHUB}/repos/${depot}/releases/latest`);
+  a = (v.assets || []).find(x => motif.test(x.name));
   if (!a) throw new Error("Pas de version Windows dans la dernière publication");
   // Empreinte publiée par GitHub (« digest ») ou par le projet (fichier .sha256) : le fichier reçu est vérifié.
   let sha256 = /^sha256:[0-9a-f]{64}$/i.test(a.digest || "") ? a.digest.slice(7).toLowerCase() : null;
@@ -144,7 +165,7 @@ async function depuisGithub(depot, motif) {
 }
 // Eden publie sur son propre serveur (git.eden-emu.dev) ; les fichiers sont sur stable.eden-emu.dev.
 // Version « PGO » amd64 : la plus rapide (processeur avec AVX2, soit à peu près tout PC depuis 2013).
-const fichierCompat = () => path.join(dossierDe("switch"), "processeur-ancien.txt");
+const fichierCompat = (c = "switch") => path.join(dossierDe(c), "processeur-ancien.txt");
 async function sourceEden() {
   const v = await json(`${API_EDEN}/repos/eden-emu/eden/releases/latest`);
   const tag = String(v.tag_name || "");
@@ -154,6 +175,12 @@ async function sourceEden() {
   const a = (v.assets || []).find(x => x.name === nom);
   const url = a && (/^https:\/\//.test(a.browser_download_url) || process.env.RETRO_EDEN_API) ? a.browser_download_url : `https://stable.eden-emu.dev/${tag}/${nom}`;
   return { version: tag, url, nom, taille: a ? a.size : 0 };
+}
+// Lichii (Switch 2) : publié sur GitHub (zortos293/Lichii), en préversions numérotées (build-…).
+// Version « pgo » la plus rapide ; l'autre pour les processeurs plus anciens, comme pour Eden.
+function sourceLichii() {
+  const motif = fs.existsSync(fichierCompat("switch2")) ? /^lichii-windows-x86_64\.zip$/i : /^lichii-windows-x86_64-pgo\.zip$/i;
+  return depuisGithub("zortos293/Lichii", motif, { avant: true });
 }
 
 const dossierDe = c => path.join(app.getPath("userData"), "emulateurs", c);
@@ -172,7 +199,7 @@ function etat(c) {
   let version = null;
   try { version = fs.readFileSync(path.join(dossierDe(c), "version.txt"), "utf8").trim(); } catch (x) {}
   const exe = exeDe(c);
-  return { nom: e.nom, installe: Boolean(version && exe), version, systeme: etatSysteme(c, exe), mods: c === "switch" ? modsInstalles(c) : null };
+  return { nom: e.nom, installe: Boolean(version && exe), version, systeme: etatSysteme(c, exe), mods: edenLike(c) ? modsInstalles(c) : null };
 }
 
 const sept = () => require("7zip-bin").path7za.replace("app.asar", "app.asar.unpacked");
@@ -261,8 +288,8 @@ function etatSysteme(c, exe) {
   const r = {};
   for (const [cle, def] of Object.entries(e.systeme)) {
     let present = false, detail = "";
-    if (c === "switch" && cle === "cles") { present = a(["user", "keys", "prod.keys"]); detail = present ? (a(["user", "keys", "title.keys"]) ? "prod.keys + title.keys" : "prod.keys") : ""; }
-    if (c === "switch" && cle === "firmware") { const n = compter(["user", "nand", "system", "Contents", "registered"], f => /\.nca$/i.test(f)); present = n > 0; detail = n ? n + " fichiers" : ""; }
+    if (edenLike(c) && cle === "cles") { present = a(["user", "keys", "prod.keys"]); detail = present ? (a(["user", "keys", "title.keys"]) ? "prod.keys + title.keys" : "prod.keys") : ""; }
+    if (edenLike(c) && cle === "firmware") { const n = compter(["user", "nand", "system", "Contents", "registered"], f => /\.nca$/i.test(f)); present = n > 0; detail = n ? n + " fichiers" : ""; }
     if (c === "ps2" && cle === "bios") { const n = compter(["bios"], f => !f.startsWith(".")); present = n > 0; detail = n ? n + (n > 1 ? " fichiers" : " fichier") : ""; }
     if (c === "ps3" && cle === "firmware") { present = a(["dev_flash", "vsh", "module", "vsh.self"]); detail = present ? "installé" : ""; }
     if (c === "ps4" && cle === "modules") {
@@ -300,7 +327,7 @@ async function importerSysteme(c, quoi, chemins, progression) {
   if (!exeDe(c)) await installer(c, progression);
   const dir = path.dirname(exeDe(c));
 
-  if (c === "switch" && quoi === "cles") {
+  if (edenLike(c) && quoi === "cles") {
     const cles = path.join(dir, "user", "keys");
     fs.mkdirSync(cles, { recursive: true });
     let prod = false;
@@ -314,7 +341,7 @@ async function importerSysteme(c, quoi, chemins, progression) {
     if (!prod && !fs.existsSync(path.join(cles, "prod.keys"))) throw new Error("Il manque prod.keys");
   }
 
-  if (c === "switch" && quoi === "firmware") {
+  if (edenLike(c) && quoi === "firmware") {
     progression({ etape: "extraction", texte: "Lecture du firmware…" });
     const tmp = path.join(app.getPath("temp"), "retro-firmware-" + Date.now());
     try {
@@ -413,7 +440,7 @@ async function importerSysteme(c, quoi, chemins, progression) {
   return etat(c);
 }
 
-// ---------- Mods Switch (Eden) ----------
+// ---------- Mods Switch (Eden) et Switch 2 (Lichii) ----------
 // Un mod = des dossiers exefs / romfs pour un jeu (identifiant à 16 chiffres hexadécimaux).
 // Eden les lit dans user/load/<IDENTIFIANT>/<nom du mod>/.
 const ID_JEU = /^0100[0-9a-f]{12}$/i;
@@ -438,7 +465,7 @@ function archivesDans(racine, profondeur = 0, liste = []) {
 }
 const nomDeMod = chemin => path.basename(chemin).replace(/\.(zip|7z|rar)$/i, "").replace(/[-_ ]?v?\d+(\.\d+)*([-.]?(alpha|beta|rc)[-.]?\d*)?$/i, "").replace(/[<>:"/\\|?*]/g, "").trim() || "Mod";
 async function importerMod(c, chemin, progression) {
-  if (c !== "switch") throw new Error("Les mods sont pour la Switch");
+  if (!edenLike(c)) throw new Error("Les mods sont pour la Switch et la Switch 2");
   if (!exeDe(c)) await installer(c, progression);
   const dir = path.dirname(exeDe(c));
   const tmp = path.join(app.getPath("temp"), "retro-mod-" + Date.now());
@@ -455,7 +482,7 @@ async function importerMod(c, chemin, progression) {
         mods = mods.concat(dossiersDeMod(vers).map(m => ({ ...m, archive: a })));
       }
     }
-    if (!mods.length) throw new Error("Pas de mod Switch ici : il faut des dossiers exefs ou romfs rangés sous l'identifiant du jeu (0100…)");
+    if (!mods.length) throw new Error("Pas de mod ici : il faut des dossiers exefs ou romfs rangés sous l'identifiant du jeu (0100…)");
     const installes = [];
     for (const m of mods) {
       const nom = nomDeMod(m.archive || chemin);
@@ -470,7 +497,7 @@ async function importerMod(c, chemin, progression) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 function modsInstalles(c) {
-  if (c !== "switch" || !exeDe(c)) return [];
+  if (!edenLike(c) || !exeDe(c)) return [];
   const load = path.join(path.dirname(exeDe(c)), "user", "load");
   const liste = [];
   try {
@@ -480,7 +507,7 @@ function modsInstalles(c) {
   return liste;
 }
 function retirerMod(c, id, nom) {
-  if (c !== "switch" || !ID_JEU.test(id) || !nom || /[\\/]|^\.\.?$/.test(nom) || !exeDe(c)) throw new Error("Mod inconnu");
+  if (!edenLike(c) || !ID_JEU.test(id) || !nom || /[\\/]|^\.\.?$/.test(nom) || !exeDe(c)) throw new Error("Mod inconnu");
   fs.rmSync(path.join(path.dirname(exeDe(c)), "user", "load", id, nom), { recursive: true, force: true });
 }
 
@@ -516,25 +543,25 @@ async function lancer(c, cheminJeu, options = {}) {
   if (c === "ps2") {
     try { require("./pcsx2").reglerCommandes(path.dirname(exe), options.disposition); } catch (x) { /* réglages impossibles : PCSX2 garde les siens */ }
   }
-  if (c === "switch") {
+  if (edenLike(c)) {
     try {
       const r = require("./eden").reglerCommandes(path.dirname(exe), Boolean(options.manette));
-      if (r.manetteAReglee) info = "Manette : règle-la une seule fois dans Eden (Émulation › Configurer › Contrôles, choisis ta manette dans « Périphérique d'entrée », puis OK). L'appli s'en souviendra.";
-    } catch (x) { /* réglages impossibles : Eden garde les siens */ }
+      if (r.manetteAReglee) info = "Manette : règle-la une seule fois dans " + e.nom + " (Émulation › Configurer › Contrôles, choisis ta manette dans « Périphérique d'entrée », puis OK). L'appli s'en souviendra.";
+    } catch (x) { /* réglages impossibles : l'émulateur garde les siens */ }
   }
   if (options.etape) options.etape(null);
   const debut = Date.now();
   const code = await executer(exe, e.args(jeu));
-  if (c === "switch") { try { if (require("./eden").retenirManette(path.dirname(exe)) && info) info = "Ta manette est retenue : elle marchera directement aux prochaines parties."; } catch (x) {} }
+  if (edenLike(c)) { try { if (require("./eden").retenirManette(path.dirname(exe)) && info) info = "Ta manette est retenue : elle marchera directement aux prochaines parties."; } catch (x) {} }
   if (options.info && info) options.info(info);
-  // Eden version rapide sur un processeur trop ancien (instruction inconnue) : on passe à la version pour tous les PC.
-  if (c === "switch" && (code === 0xc000001d || code === -1073741795) && Date.now() - debut < 20000 && !fs.existsSync(fichierCompat())) {
-    fs.writeFileSync(fichierCompat(), "Eden PGO ne démarre pas sur ce processeur : version MSVC.");
-    if (options.etape) options.etape("Ton processeur n'accepte pas la version rapide d'Eden : installation de la version pour tous les PC…");
+  // Version rapide (PGO) sur un processeur trop ancien (instruction inconnue) : on passe à la version pour tous les PC.
+  if (edenLike(c) && (code === 0xc000001d || code === -1073741795) && Date.now() - debut < 20000 && !fs.existsSync(fichierCompat(c))) {
+    fs.writeFileSync(fichierCompat(c), e.nom + " PGO ne démarre pas sur ce processeur : version standard.");
+    if (options.etape) options.etape("Ton processeur n'accepte pas la version rapide de " + e.nom + " : installation de la version pour tous les PC…");
     await installer(c, p => options.etape && options.etape(p.texte));
-    throw new Error("Eden a été remplacé par une version compatible avec ton processeur. Relance le jeu");
+    throw new Error(e.nom + " a été remplacé par une version compatible avec ton processeur. Relance le jeu");
   }
   return code;
 }
 
-module.exports = { reglerXemu, ebootDe, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };

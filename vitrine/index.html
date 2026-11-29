@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Rétro · toutes tes consoles dans une seule appli Windows</title>
-<meta name="description" content="Rétro est une appli Windows gratuite et libre qui trouve tes jeux sur ton PC, les range par console et les lance : NES, Super Nintendo, N64, PlayStation, DS, 3DS, Switch, PSP, PS2, PS3, PS4, Xbox, Xbox 360.">
+<meta name="description" content="Rétro est une appli Windows gratuite et libre qui trouve tes jeux sur ton PC, les range par console et les lance : NES, Super Nintendo, N64, PlayStation, DS, 3DS, Switch, Switch 2, PSP, PS2, PS3, PS4, Xbox, Xbox 360.">
 <link rel="icon" href="../images/icone-180.png">
 <link rel="stylesheet" href="../console/styles/00-polices.css">
 <link rel="stylesheet" href="../app/pages/theme.css">
@@ -66,7 +66,7 @@
       <div class="grille">
         <article class="panneau fonction"><i aria-hidden="true">⌕</i><h3>Recherche automatique</h3><p>Rétro fouille tes dossiers habituels et tes autres disques, puis range chaque jeu dans sa console. Un jeu supprimé disparaît de la liste.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">▶</i><h3>Lancement en un clic</h3><p>NES, Super Nintendo, N64, PlayStation et DS tournent directement dans Rétro. Les autres consoles s'ouvrent dans leur émulateur, réglé pour toi.</p></article>
-        <article class="panneau fonction"><i aria-hidden="true">⤓</i><h3>Émulateurs installés pour toi</h3><p>Azahar, Eden, PPSSPP, PCSX2 et RPCS3 sont téléchargés depuis leur page officielle au premier jeu, puis mis à jour sans perdre tes réglages.</p></article>
+        <article class="panneau fonction"><i aria-hidden="true">⤓</i><h3>Émulateurs installés pour toi</h3><p>Azahar, Eden, Lichii, PPSSPP, PCSX2 et RPCS3 sont téléchargés depuis leur page officielle au premier jeu, puis mis à jour sans perdre tes réglages.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">◎</i><h3>Manette et clavier</h3><p>Navigation complète à la manette, commandes clavier prêtes à l'emploi pour chaque console, page pour tester ta manette.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">◐</i><h3>Ton style</h3><p>Six thèmes néon ou ta propre couleur, mode sombre ou clair, intensité des lueurs réglable, animations désactivables.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">★</i><h3>Favoris et reprise</h3><p>Marque tes jeux préférés, retrouve les derniers lancés sur l'accueil et reprends en un clic.</p></article>
@@ -119,7 +119,7 @@
   const CONSOLES = [
     ["DS, GBA, Game Boy", "Dans Rétro", "ds", 220], ["NES", "Dans Rétro", "nes", 0], ["Super Nintendo", "Dans Rétro", "snes", 265],
     ["Nintendo 64", "Dans Rétro", "n64", 140], ["PlayStation", "Dans Rétro", "psx", 210], ["3DS", "avec Azahar", "3ds", 350],
-    ["Switch", "avec Eden", "switch", 355], ["PSP", "avec PPSSPP", "psp", 200], ["PlayStation 2", "avec PCSX2", "ps2", 230], ["PlayStation 3", "avec RPCS3", "ps3", 0],
+    ["Switch", "avec Eden", "switch", 355], ["Switch 2", "avec Lichii", "switch2", 205], ["PSP", "avec PPSSPP", "psp", 200], ["PlayStation 2", "avec PCSX2", "ps2", 230], ["PlayStation 3", "avec RPCS3", "ps3", 0],
     ["PlayStation 4", "avec shadPS4", "ps4", 215], ["Xbox", "avec xemu", "xbox", 120], ["Xbox 360", "avec Xenia Canary", "x360", 100],
   ];
   const liste = document.getElementById("liste-consoles");
