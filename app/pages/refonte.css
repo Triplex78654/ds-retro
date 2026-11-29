@@ -331,7 +331,7 @@ section h2 { font-size: 1.25rem; }
 body:not(.en-jeu) {
   background-color: var(--fond);
   background-image:
-    linear-gradient(180deg, rgb(10 9 20 / .68), rgb(10 9 20 / .82)),
+    linear-gradient(180deg, rgb(10 9 20 / .82), rgb(10 9 20 / .90)),
     var(--image-fond),
     radial-gradient(900px 540px at 88% -18%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 72%);
   background-size: cover, cover, auto;
@@ -343,7 +343,7 @@ body:not(.en-jeu) .barre-app {
 }
 .hero {
   background:
-    linear-gradient(100deg, rgb(12 10 24 / .92) 0%, rgb(12 10 24 / .76) 56%, rgb(12 10 24 / .34) 100%),
+    linear-gradient(100deg, rgb(12 10 24 / .94) 0%, rgb(12 10 24 / .89) 56%, rgb(12 10 24 / .82) 100%),
     var(--image-fond) center 48% / cover,
     var(--fond-2);
 }
@@ -356,7 +356,7 @@ body:not(.en-jeu) .barre-app {
   border: 1px solid var(--bord);
   border-radius: 20px;
   background:
-    linear-gradient(90deg, rgb(12 10 24 / .94) 0%, rgb(12 10 24 / .72) 58%, rgb(12 10 24 / .3) 100%),
+    linear-gradient(90deg, rgb(12 10 24 / .94) 0%, rgb(12 10 24 / .88) 58%, rgb(12 10 24 / .82) 100%),
     var(--image-fond) center 42% / cover,
     var(--fond-2);
   box-shadow: var(--ombre);

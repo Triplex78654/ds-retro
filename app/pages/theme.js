@@ -12,8 +12,8 @@
     rose: { nom: "Rose poudré", couleur: "#b982a2" },
   };
   const FONDS = {
-    japon: { nom: "Pixel Art japonais", description: "Mont Fuji, cerisiers et lanternes", fichier: "fonds/pixel-japonais.svg" },
-    gaming: { nom: "Gaming Room", description: "Setup gaming violet et consoles rétro", fichier: "fonds/gaming-room.svg" },
+    japon: { nom: "Pixel Art japonais", description: "Mont Fuji, cerisiers et lanternes", fichier: "fonds/pixel-japonais.png" },
+    gaming: { nom: "Gaming Room", description: "Setup gaming violet et consoles rétro", fichier: "fonds/gaming-room.png" },
   };
   // schema : "dark" | "light" | "light dark" (suit Windows). Sombre par défaut : c'est l'identité de Rétro.
   const DEFAUT = { palette: "violet", perso: "#978bd0", schema: "dark", fond: "japon", lueur: 18, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
