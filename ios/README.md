@@ -25,17 +25,18 @@ open Retro.xcodeproj
 
 Le workflow GitHub Actions compile l'application sur un runner macOS, crée une archive iOS et publie un fichier IPA **non signé** comme artefact téléchargeable. Ce fichier doit être signé avec un compte Apple avant installation.
 
-Procédure de test prévue depuis Windows :
+Procédure d'installation depuis Windows :
 
-1. Lancer le workflow **iOS — compilation et IPA de test** depuis l'onglet Actions du dépôt, ou pousser une modification dans `ios/`.
-2. Attendre que le workflow se termine avec le statut vert.
-3. Ouvrir le run réussi, télécharger l'artefact `Retro-unsigned-IPA` et extraire le fichier IPA.
-4. Installer Sideloadly depuis son site officiel : https://sideloadly.io/
-5. Connecter l'iPhone au PC avec un câble, déverrouiller l'iPhone et faire confiance à l'ordinateur.
-6. Dans Sideloadly, sélectionner l'IPA, connecter l'appareil et utiliser son propre identifiant Apple pour la signature gratuite. Ne jamais transmettre son mot de passe Apple à un tiers ni le mettre dans GitHub.
-7. Suivre les instructions affichées par Sideloadly et iOS. Si iOS le demande, autoriser le profil développeur dans Réglages > Général > VPN et gestion de l'appareil.
+1. Dans l'onglet Actions du dépôt, ouvrir le dernier run réussi du workflow **iOS — compilation et IPA de test**, puis télécharger l'artefact **Retro-unsigned-IPA** et extraire l'IPA.
+2. Installer Sideloadly depuis https://sideloadly.io/. Sur Windows, installer aussi les versions web d'iTunes et d'iCloud proposées depuis les liens Apple de Sideloadly. Les versions Microsoft Store peuvent empêcher la détection de l'iPhone ; les désinstaller d'abord si elles sont présentes.
+3. Connecter l'iPhone en USB, le déverrouiller, puis accepter **Faire confiance à cet ordinateur** sur l'iPhone.
+4. Sur iOS 17, activer **Réglages > Confidentialité et sécurité > Mode développeur** si l'option est proposée, puis redémarrer et confirmer.
+5. Dans Sideloadly, choisir l'IPA, sélectionner l'iPhone et lancer **Start**. Saisir l'identifiant Apple uniquement dans l'interface locale de Sideloadly pour signer avec le compte personnel gratuit. Ne jamais envoyer le mot de passe dans une conversation, le dépôt ou GitHub Actions.
+6. Attendre la fin de la signature et de l'installation. Si iOS demande d'autoriser le développeur, ouvrir **Réglages > Général > VPN et gestion de l'appareil**, choisir le profil affiché et l'autoriser.
+7. Ouvrir Rétro depuis l'écran d'accueil.
 
-**Limites du compte gratuit :** la signature personnelle expire généralement au bout de 7 jours. Il faut alors signer et réinstaller/actualiser l'application. Des limites Apple s'appliquent aux apps et identifiants installés avec un compte gratuit. Cette méthode sert aux essais personnels, pas à distribuer l'application au public.
+**Limites du compte gratuit :** le profil personnel expire au bout de 7 jours ; Apple limite aussi un compte personnel à 3 apps installées par appareil, 10 identifiants d'app par période de 7 jours et 3 appareils enregistrés par période de 7 jours. Après expiration, Rétro ne s'ouvrira plus jusqu'à sa nouvelle signature. Avant cette échéance, reconnecter l'iPhone et signer à nouveau l'IPA avec le même compte Apple et le même identifiant d'app ; garder une sauvegarde des données. Sideloadly peut proposer un renouvellement automatique, qui dépend de son logiciel en arrière-plan et de la connexion USB ou Wi-Fi de l'iPhone. Cette méthode est pour les essais personnels, pas pour distribuer l'app au public.
+
 
 Le workflow ne signe pas l'application et ne demande aucun identifiant Apple. Il ne peut donc pas installer l'app automatiquement sur le téléphone. Les artefacts GitHub Actions sont temporaires (rétention configurée à 7 jours) : télécharger l'IPA après chaque compilation réussie.
 
