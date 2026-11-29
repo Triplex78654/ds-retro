@@ -67,10 +67,10 @@ jobs:
 
       - name: Vérifier l'archive iPhone et son architecture
         run: |
-          APP_PATH="$RUNNER_TEMP/Retro.xcarchive/Products/Applications/Rétro.app"
+          APP_PATH="$RUNNER_TEMP/Retro.xcarchive/Products/Applications/Retro.app"
           test -d "$APP_PATH"
           test -f "$APP_PATH/Info.plist"
-          ARCHS="$(xcrun lipo -archs "$APP_PATH/Rétro")"
+          ARCHS="$(xcrun lipo -archs "$APP_PATH/Retro")"
           echo "Architectures de l'application : $ARCHS"
           if [[ " $ARCHS " != *" arm64 "* ]]; then
             echo "L'archive ne contient pas de binaire ARM64."
