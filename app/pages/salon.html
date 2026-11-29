@@ -80,6 +80,24 @@
   .fiche-reglages:empty { display: none; }
   .fiche-reglages label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .fiche-reglages small { color: var(--texte-2); }
+  .liens-personnels { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--fond-3); border: 1px solid var(--bord); }
+  .liens-personnels > header { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .liens-personnels h3 { margin: 0; font-size: 15px; }
+  .liens-personnels p { margin: 3px 0 0; color: var(--texte-2); font-size: 12px; }
+  .liens-personnels ul, .liste-liens { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .liens-personnels li, .liste-liens li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid var(--bord); border-radius: 10px; background: var(--fond-2); }
+  .liens-personnels li a, .liste-liens li a { color: var(--accent); overflow-wrap: anywhere; }
+  .liens-personnels li small, .liste-liens li small { display: block; color: var(--texte-2); font-size: 12px; overflow-wrap: anywhere; }
+  .liens-personnels li .actions, .liste-liens li .actions { display: flex; gap: 8px; flex: none; }
+  .lien-vide { color: var(--texte-2); font-size: 13px; }
+  .gestion-liens { width: min(680px, calc(100vw - 32px)); max-height: min(85vh, 760px); overflow-y: auto; }
+  .gestion-liens-corps { display: grid; gap: 14px; padding: 28px 30px; }
+  .gestion-liens-corps h2 { margin: 0; font-size: 24px; }
+  .gestion-liens-corps > p { margin: 0; color: var(--texte-2); font-size: 13px; }
+  .ajout-lien { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--bord); border-radius: 12px; background: var(--fond-3); }
+  .ajout-lien label { display: grid; gap: 5px; font-size: 13px; }
+  .ajout-lien input { width: 100%; }
+  #liens-message { min-height: 1.2em; color: var(--texte-2); font-size: 13px; }
   .fermer { position: absolute; top: 12px; right: 12px; z-index: 2; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
   @media (max-width: 760px) { .fiche { grid-template-columns: 1fr; } .fiche .jaquette { min-height: 200px; } .catalogue { padding: 0 16px 24px; } .entete-console { grid-template-columns: 1fr; } }
 
@@ -169,8 +187,29 @@
           <button type="button" class="btn grand favori" id="fiche-favori" aria-pressed="false">☆ Favori</button>
           <button type="button" class="btn danger" id="fiche-retirer" hidden>Retirer de l'appli</button>
         </div>
+        <section class="liens-personnels" aria-labelledby="titre-liens-jeu">
+          <header><div><h3 id="titre-liens-jeu">Liens pour ce jeu</h3><p>Enregistre plusieurs pages utiles pour ce jeu.</p></div><button type="button" class="btn" id="gerer-liens-jeu">Gérer les liens</button></header>
+          <ul id="liste-liens-jeu" aria-label="Liens enregistrés pour ce jeu"></ul>
+        </section>
         <p class="statut" id="fiche-message" role="status"></p>
       </div>
+    </div>
+  </dialog>
+  <dialog class="fenetre gestion-liens" id="gestion-liens" aria-labelledby="liens-titre">
+    <form method="dialog"><button class="btn fermer" aria-label="Fermer la gestion des liens" value="fermer">✕</button></form>
+    <div class="gestion-liens-corps">
+      <h2 id="liens-titre">Mes liens</h2>
+      <p id="liens-description"></p>
+      <ul class="liste-liens" id="liens-enregistres" aria-label="Liens enregistrés"></ul>
+      <form class="ajout-lien" id="formulaire-lien">
+        <label for="lien-nom">Nom du lien</label>
+        <input id="lien-nom" name="nom" maxlength="80" required autocomplete="off" placeholder="Ex. Guide ou page officielle">
+        <label for="lien-url">Adresse web (HTTPS)</label>
+        <input id="lien-url" name="url" type="url" maxlength="2048" required autocomplete="url" placeholder="https://…">
+        <button type="submit" class="btn principal">Ajouter ce lien</button>
+        <p id="liens-message" role="status" aria-live="polite"></p>
+      </form>
+      <p>Les adresses restent enregistrées sur ce PC. Rétro ne télécharge aucun fichier depuis ces liens.</p>
     </div>
   </dialog>
   <section class="scene">
@@ -199,6 +238,7 @@
 <script src="consoles-dessins.js"></script>
 <script src="commandes.js"></script>
 <script src="catalogue-en-ligne.js"></script>
+<script src="liens-personnels.js"></script>
 <script>
 // L'image du jeu reste lisible (capture, diffusion aux potes) : comme dans la console DS.
 (function () {
@@ -298,6 +338,16 @@
   // ---------- Fiche du jeu : jaquette, infos, favori, réglages utiles, état de l'émulateur, LANCER ----------
   let jeuFiche = null;
   const fiche = $("fiche");
+  function majLiensJeu(j) {
+    const scope = "jeu:" + R.cle(j);
+    RetroLiens.dessiner(scope, $("liste-liens-jeu"));
+    $("gerer-liens-jeu").textContent = "Gérer les liens" + (RetroLiens.nombre(scope) ? " (" + RetroLiens.nombre(scope) + ")" : "");
+  }
+  $("gerer-liens-jeu").addEventListener("click", () => {
+    if (!jeuFiche) return;
+    const j = jeuFiche;
+    RetroLiens.ouvrir("jeu:" + R.cle(j), "Liens · " + nomLisible(j.nom), "Ajoute plusieurs adresses web utiles pour ce jeu.", () => majLiensJeu(j));
+  });
   function ouvrirFiche(j) {
     jeuFiche = j;
     const jaq = $("fiche-jaquette");
@@ -313,6 +363,7 @@
     const derniere = R.dernierLancement(j);
     info("Dernière partie", derniere ? R.ilYA(derniere) : "jamais lancé");
     info("Lancé avec", C.externe ? C.externe + " (émulateur Windows)" : C.ds ? "la console DS de Rétro" : "l'émulateur intégré à Rétro");
+    majLiensJeu(j);
     majFavori();
     // Réglages utiles pour ce jeu
     const reg = $("fiche-reglages"); reg.innerHTML = "";
@@ -437,6 +488,12 @@
       li.querySelector("strong").textContent = f.titre + (f.present ? " · " + f.detail : f.obligatoire ? " · à ajouter" : " · conseillé");
       li.querySelector("small").textContent = f.aide;
       const actions = li.querySelector(".actions");
+      const scopeLiens = "systeme:" + id + ":" + quoi;
+      const liens = document.createElement("button"); liens.type = "button";
+      const majBoutonLiens = () => { const n = RetroLiens.nombre(scopeLiens); liens.textContent = "Mes liens" + (n ? " (" + n + ")" : ""); };
+      majBoutonLiens();
+      liens.addEventListener("click", () => RetroLiens.ouvrir(scopeLiens, C.nom + " · " + f.titre, "Enregistre plusieurs adresses utiles pour " + C.nom + " — " + f.titre + ".", majBoutonLiens));
+      actions.appendChild(liens);
       const bouton = (texte, dossier) => {
         const b = document.createElement("button"); b.type = "button"; b.textContent = texte;
         b.addEventListener("click", () => importer(quoi, dossier));
