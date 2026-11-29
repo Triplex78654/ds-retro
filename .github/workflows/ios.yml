@@ -32,24 +32,58 @@ jobs:
       - name: Compiler pour le simulateur iOS
         working-directory: ios
         run: |
+          set -o pipefail
           xcodebuild \
             -project Retro.xcodeproj \
             -scheme Retro \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild-simulator-build.log"
 
-      - name: Archiver l'application iOS sans signature
+      - name: Tester sur le simulateur iPhone
         working-directory: ios
         run: |
+          set -o pipefail
+          xcodebuild \
+            -project Retro.xcodeproj \
+            -scheme Retro \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            CODE_SIGNING_ALLOWED=NO \
+            test 2>&1 | tee "$RUNNER_TEMP/xcodebuild-simulator-tests.log"
+
+      - name: Archiver l'application iOS ARM64 sans signature
+        working-directory: ios
+        run: |
+          set -o pipefail
           xcodebuild \
             -project Retro.xcodeproj \
             -scheme Retro \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Retro.xcarchive" \
+            ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
-            archive
+            archive 2>&1 | tee "$RUNNER_TEMP/xcodebuild-iphoneos-archive.log"
+
+      - name: Vérifier l'archive iPhone et son architecture
+        run: |
+          APP_PATH="$RUNNER_TEMP/Retro.xcarchive/Products/Applications/Rétro.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
+          ARCHS="$(xcrun lipo -archs "$APP_PATH/Rétro")"
+          echo "Architectures de l'application : $ARCHS"
+          if [[ " $ARCHS " != *" arm64 "* ]]; then
+            echo "L'archive ne contient pas de binaire ARM64."
+            exit 1
+          fi
+          MINIMUM_IOS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist")
+          echo "Version minimale d'iOS : $MINIMUM_IOS"
+          if [[ "$MINIMUM_IOS" != "17.0" ]]; then
+            echo "La version minimale attendue est iOS 17.0."
+            exit 1
+          fi
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          echo "Bundle ID : $BUNDLE_ID"
 
       - name: Créer le fichier IPA non signé
         run: |
@@ -65,3 +99,12 @@ jobs:
           path: ${{ runner.temp }}/Retro-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+
+      - name: Conserver les journaux de compilation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Retro-build-diagnostics
+          path: ${{ runner.temp }}/xcodebuild-*.log
+          if-no-files-found: warn
+          retention-days: 30
