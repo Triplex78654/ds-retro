@@ -77,6 +77,8 @@ async function lancer() {
   fenetre.loadURL(ORIGINE + "/");
   // Regarde s'il y a une nouvelle version peu après le démarrage (le bouton de l'accueil l'affiche).
   setTimeout(() => maj.verifier(), 4000);
+  // L'appli peut rester ouverte longtemps : on revérifie toutes les 30 minutes (sauf pendant un téléchargement).
+  setInterval(() => { if (!["telechargement", "prete"].includes(maj.etat().phase)) maj.verifier(); }, 30 * 60 * 1000);
   // Recherche automatique des jeux : au démarrage, puis quand on revient sur l'appli (au plus toutes les 10 minutes).
   setTimeout(() => rechercheAuto(), 2500);
   fenetre.on("focus", () => { if (Date.now() - derniereRecherche > 10 * 60 * 1000) rechercheAuto(); });
