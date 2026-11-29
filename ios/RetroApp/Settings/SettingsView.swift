@@ -34,16 +34,21 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Mes fichiers") {
+                    Text("Tes jeux et tes sauvegardes sont dans l'app Fichiers : Sur mon iPhone › Rétro. Tu peux y déposer des jeux directement dans Jeux › la console.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("À propos") {
-                    LabeledContent("Version", value: "0.1.0 — Fondation iOS")
+                    LabeledContent("Version", value: (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "—")
                     LabeledContent("Compatibilité minimale", value: "iOS 17")
                     Text("Rétro ne fournit aucun jeu ni BIOS propriétaire. Importe uniquement des fichiers que tu es autorisé à utiliser.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Color(red: 0.07, green: 0.07, blue: 0.11))
+            .fondRetro()
             .navigationTitle("Réglages")
         }
     }

@@ -5,10 +5,12 @@ on:
     branches: [main, "feature/ios-foundation"]
     paths:
       - "ios/**"
+      - "emulateur/**"
       - ".github/workflows/ios.yml"
   pull_request:
     paths:
       - "ios/**"
+      - "emulateur/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 

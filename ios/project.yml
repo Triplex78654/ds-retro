@@ -11,6 +11,11 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: Rétro
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
     INFOPLIST_KEY_UIRequiresFullScreen: YES
+    # Dossier de l'app visible dans Fichiers (Sur mon iPhone > Rétro) pour y déposer ses jeux.
+    INFOPLIST_KEY_UIFileSharingEnabled: YES
+    INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 targets:
   Retro:
@@ -18,6 +23,13 @@ targets:
     platform: iOS
     sources:
       - path: RetroApp
+      # Lecteur web (player.html) et émulateur web partagé avec l'appli PC (EmulatorJS, cœurs compris).
+      - path: Web
+        type: folder
+        buildPhase: resources
+      - path: ../emulateur
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.retro.ios

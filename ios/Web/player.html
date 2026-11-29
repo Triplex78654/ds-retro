@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Rétro</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #game { position: fixed; top: env(safe-area-inset-top); right: 0; bottom: 0; left: 0; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script>
+// Lecteur de Rétro iPhone : le même émulateur web (EmulatorJS) que l'appli PC, servi par l'app sous retro://app/.
+(function () {
+  "use strict";
+  const q = new URLSearchParams(location.search);
+  const console_ = q.get("console") || "", fichier = q.get("fichier") || "", coeur = q.get("coeur") || "";
+  const chemin = "/" + encodeURIComponent(console_) + "/" + encodeURIComponent(fichier);
+  const natif = m => { try { webkit.messageHandlers.retro.postMessage(m); } catch (e) {} };
+  const empreinteDe = o => { let h = 2166136261; for (let i = 0; i < o.length; i++) h = Math.imul(h ^ o[i], 16777619); return o.length + ":" + (h >>> 0); };
+  const enBase64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  let empreinte = "";
+
+  // Sauvegarde en jeu : reprise au lancement, envoyée à l'app quand elle change.
+  async function restaurer() {
+    try {
+      const r = await fetch("/sauvegardes" + chemin + ".srm");
+      if (!r.ok) return;
+      const d = new Uint8Array(await r.arrayBuffer());
+      if (!d.length) return;
+      const gm = EJS_emulator.gameManager;
+      gm.FS.writeFile(gm.getSaveFilePath(), d);
+      gm.loadSaveFiles();
+      empreinte = empreinteDe(d);
+    } catch (e) {}
+  }
+  function sauver() {
+    try {
+      const gm = window.EJS_emulator && EJS_emulator.gameManager;
+      if (!gm) return;
+      const d = gm.getSaveFile();
+      if (!d || !d.length) return;
+      const o = new Uint8Array(d), e = empreinteDe(o);
+      if (e === empreinte) return;
+      empreinte = e;
+      natif({ type: "sauvegarde", console: console_, fichier: fichier, donnees: enBase64(o) });
+    } catch (e) {}
+  }
+  window.retroSauver = sauver;
+  setInterval(sauver, 15000);
+  addEventListener("pagehide", sauver);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) sauver(); });
+
+  const caches = ["fullscreen", "screenRecord", "cheat", "saveSavFiles", "loadSavFiles", "cacheManager", "exitEmulation", "netplay"];
+  Object.assign(window, {
+    EJS_player: "#game", EJS_core: coeur, EJS_gameName: q.get("nom") || fichier, EJS_gameUrl: "/jeux" + chemin,
+    EJS_pathtodata: "/emulateur/", EJS_startOnLoaded: true, EJS_color: "#2b303b",
+    EJS_Buttons: Object.fromEntries(caches.map(b => [b, false])),
+    EJS_onGameStart: () => { restaurer(); },
+  });
+  const s = document.createElement("script");
+  s.src = "/emulateur/loader.js";
+  s.onerror = () => { document.body.insertAdjacentHTML("beforeend", '<p style="color:#fff;font:16px -apple-system;padding:24px">L\'émulateur n\'a pas pu se charger.</p>'); };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

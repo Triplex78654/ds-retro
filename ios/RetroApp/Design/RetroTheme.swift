@@ -44,3 +44,20 @@ enum RetroTheme: String, CaseIterable, Identifiable {
         }
     }
 }
+
+/// Fond du thème choisi, appliqué à tous les écrans (listes et formulaires compris).
+struct FondRetro: ViewModifier {
+    @AppStorage("retro.theme") private var themeRawValue = RetroTheme.japan.rawValue
+    private var theme: RetroTheme { RetroTheme(rawValue: themeRawValue) ?? .japan }
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(theme.background.ignoresSafeArea())
+            .tint(theme.accent)
+    }
+}
+
+extension View {
+    func fondRetro() -> some View { modifier(FondRetro()) }
+}

@@ -15,7 +15,6 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("Réglages", systemImage: "slider.horizontal.3") }
         }
-        .background(theme.background)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarBackground(Color.black.opacity(0.35), for: .tabBar)
     }
