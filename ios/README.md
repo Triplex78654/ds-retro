@@ -1,6 +1,11 @@
 # Rétro iOS — Fondation
 
-Cette première étape ajoute le squelette natif iPhone de Rétro. Elle ne contient pas encore de moteur d'émulation : les écrans indiquent clairement les fonctions prévues et les systèmes à intégrer.
+App iPhone de Rétro. Elle ne propose que les consoles qui tournent sur téléphone ; les autres (3DS, Switch 2, PS2, PS3, PS4, Xbox, Xbox 360) restent sur l'appli PC.
+
+- **Dans l'app** : DS, GBA, Game Boy / Color, NES, Super Nintendo, N64, PlayStation. Même émulateur web que l'appli PC (dossier `emulateur/`, EmulatorJS), intégré à l'app et servi sous `retro://app/` par `RetroSchemeHandler` ; lecteur : `Web/player.html`.
+- **Dans une app à côté** : PSP (PPSSPP) et Switch (MeloNX, JIT obligatoire). Rétro range les jeux et les ouvre dedans.
+- Jeux : onglet Consoles › Ajouter des jeux, ou l'app Fichiers › Sur mon iPhone › Rétro › Jeux › la console.
+- Sauvegardes en jeu : Fichiers › Rétro › Sauvegardes.
 
 ## Configuration
 
