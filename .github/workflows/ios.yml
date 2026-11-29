@@ -64,7 +64,7 @@ jobs:
       - name: Créer le fichier IPA non signé
         run: |
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$RUNNER_TEMP/Retro.xcarchive/Products/Applications/Retro.app" "$RUNNER_TEMP/ipa/Payload/"
+          cp -R "$RUNNER_TEMP/Retro.xcarchive/Products/Applications/"*.app "$RUNNER_TEMP/ipa/Payload/"
           cd "$RUNNER_TEMP/ipa"
           /usr/bin/zip -r "$RUNNER_TEMP/Retro-unsigned.ipa" Payload
 
