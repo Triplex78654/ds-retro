@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Firmware · Rétro</title>
-<meta name="description" content="Fichiers système pour PS2, PS3 et Switch dans Rétro.">
+<script src="theme-vitrine.js"></script>
+<title>BIOS, clés et firmware · Rétro</title>
+<meta name="description" content="Quels fichiers système ajouter dans Rétro : Switch, Switch 2, PS2, PS3, PS4 et Xbox. Les fichiers viennent de tes propres consoles.">
 <link rel="icon" href="../images/icone-180.png">
 <link rel="stylesheet" href="../console/styles/00-polices.css">
 <link rel="stylesheet" href="../app/pages/theme.css">
@@ -26,41 +27,88 @@
       <a href="changelog.html">Nouveautés</a>
     </nav>
     <span class="espace"></span>
+    <button type="button" class="btn theme-site-toggle" data-theme-toggle aria-label="Passer au thème clair">☀ Clair</button>
     <a class="btn principal" href="telecharger.html">Télécharger</a>
   </div>
 </header>
-<main class="contenu page-texte">
-  <nav class="sommaire" aria-label="Consoles">
-    <a href="#ps2">PlayStation 2</a>
-    <a href="#ps3">PlayStation 3</a>
+<main class="contenu firmware-page">
+  <section class="panneau firmware-intro" aria-labelledby="titre-firmware">
+    <span class="surtitre">Fichiers de tes consoles</span>
+    <h1 id="titre-firmware">BIOS, clés et firmware</h1>
+    <p>Certains émulateurs ont besoin de fichiers système. Rétro ne les fournit pas : ajoute uniquement les fichiers de tes propres consoles depuis la page de la console correspondante.</p>
+  </section>
+
+  <nav class="firmware-nav" aria-label="Fichiers par console">
+    <a href="#ps3">PS3 · source officielle</a>
     <a href="#switch">Switch</a>
+    <a href="#switch2">Switch 2</a>
+    <a href="#ps2">PS2</a>
+    <a href="#ps4">PS4</a>
+    <a href="#xbox">Xbox</a>
+    <a href="#autres">Autres consoles</a>
   </nav>
-  <article class="article">
-    <span class="surtitre">Fichiers système</span>
-    <h1 class="titre-page">Firmware</h1>
-    <p class="chapeau">Retrouve ici les fichiers nécessaires pour préparer tes consoles dans Rétro. Les téléchargements seront ajoutés prochainement.</p>
-    <div class="encadre"><p>Cette page est prête. Les boutons de téléchargement seront ajoutés quand les fichiers seront disponibles.</p></div>
-    <div class="grille firmware-grille">
-      <section class="panneau fonction" id="ps2">
-        <i aria-hidden="true">PS2</i>
-        <h3>PlayStation 2</h3>
-        <p>BIOS de la console</p>
-        <span class="firmware-statut">CONTACTER FOUNDER SITE</span>
-      </section>
-      <section class="panneau fonction" id="ps3">
-        <i aria-hidden="true">PS3</i>
-        <h3>PlayStation 3</h3>
-        <p>Firmware système</p>
-        <span class="firmware-statut">CONTACTER FOUNDER SITE</span>
-      </section>
-      <section class="panneau fonction" id="switch">
-        <i aria-hidden="true">SW</i>
-        <h3>Nintendo Switch</h3>
-        <p>Firmware et clés</p>
-        <span class="firmware-statut">Téléchargement bientôt disponible</span>
-      </section>
-    </div>
-  </article>
+
+  <section class="firmware-grid" aria-label="Fichiers système requis">
+    <article class="panneau firmware-card" id="ps3">
+      <header><span class="firmware-symbol" aria-hidden="true">PS3</span><span class="badge pret">Source officielle</span></header>
+      <h2>PlayStation 3</h2>
+      <p>RPCS3 demande le logiciel système officiel de la PS3. Télécharge la version actuelle depuis PlayStation, puis choisis le fichier dans Rétro.</p>
+      <div class="specs"><div><span>Fichier attendu</span><code>PS3UPDAT.PUP</code></div><div><span>Dernière version officielle</span><strong>4.93</strong></div><div><span>Émulateur</span><strong>RPCS3</strong></div></div>
+      <a class="btn principal" href="https://www.playstation.com/fr-fr/support/hardware/ps3/system-software/" target="_blank" rel="noopener noreferrer">Ouvrir PlayStation</a>
+      <p class="firmware-note">Dans Rétro : page PlayStation 3 → <strong>Fichiers de ta console</strong> → Firmware. <a href="guides.html#fichiers">Voir le guide</a>.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="switch">
+      <header><span class="firmware-symbol" aria-hidden="true">SW</span><span class="badge">À extraire de ta console</span></header>
+      <h2>Nintendo Switch</h2>
+      <p>Eden utilise les clés et le firmware issus de ta propre Switch. Les jeux n’en ont pas tous besoin de la même façon. La dernière version système publiée par Nintendo est la 23.0.1 (1er octobre 2026).</p>
+      <div class="specs"><div><span>Clés</span><code>prod.keys</code></div><div><span>Facultatif</span><code>title.keys</code></div><div><span>Firmware</span><code>.zip ou fichiers .nca</code></div></div>
+      <p class="firmware-note">Ajoute-les dans Rétro → Switch → <strong>Fichiers de ta console</strong>. Rétro ne fournit pas ces fichiers. <a href="https://www.nintendo.com/fr-fr/Assistance/Depannage/Mises-a-jour-de-la-console-Nintendo-Switch-et-historique-des-modifications-1548034.html" target="_blank" rel="noopener noreferrer">Historique officiel des mises à jour Switch</a>.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="switch2">
+      <header><span class="firmware-symbol" aria-hidden="true">SW2</span><span class="badge">À extraire de ta console</span></header>
+      <h2>Nintendo Switch 2</h2>
+      <p>Lichii utilise les clés et le firmware de ta Switch 2. Rétro garde cette configuration séparée de celle de la Switch. La dernière version système publiée par Nintendo est la 23.5.0 (10 novembre 2026).</p>
+      <div class="specs"><div><span>Clés</span><code>prod.keys</code></div><div><span>Facultatif</span><code>title.keys</code></div><div><span>Firmware</span><code>.zip ou fichiers .nca</code></div></div>
+      <p class="firmware-note">Ajoute-les dans Rétro → Switch 2 → <strong>Fichiers de ta console</strong>. <a href="https://www.nintendo.com/fr-fr/Assistance/Nintendo-Switch-2/Informations-sur-la-mise-a-jour-de-la-console-Nintendo-Switch-2-2843738.html" target="_blank" rel="noopener noreferrer">Historique officiel des mises à jour Switch 2</a>. Cette page décrit les mises à jour de la console, pas un téléchargement de fichiers pour l’émulateur.</p>
+      <p class="firmware-note">Lichii est encore expérimental. Rétro vérifie ses versions depuis le dépôt officiel : <a href="https://github.com/zortos293/Lichii/releases" target="_blank" rel="noopener noreferrer">versions de Lichii</a>.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="ps2">
+      <header><span class="firmware-symbol" aria-hidden="true">PS2</span><span class="badge">Requis</span></header>
+      <h2>PlayStation 2</h2>
+      <p>PCSX2 a besoin du BIOS de ta propre PlayStation 2. Rétro accepte les fichiers BIOS compatibles ou une archive ZIP.</p>
+      <div class="specs"><div><span>Exemples de fichiers</span><code>.bin, .rom, .rom0 ou .zip</code></div><div><span>Émulateur</span><strong>PCSX2</strong></div></div>
+      <p class="firmware-note">Dans Rétro : page PlayStation 2 → <strong>Fichiers de ta console</strong> → BIOS PS2.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="ps4">
+      <header><span class="firmware-symbol" aria-hidden="true">PS4</span><span class="badge">Facultatif</span></header>
+      <h2>PlayStation 4</h2>
+      <p>shadPS4 peut utiliser des modules système et des polices extraits de ta console pour améliorer la compatibilité de certains jeux.</p>
+      <div class="specs"><div><span>Modules</span><code>.sprx</code></div><div><span>Polices</span><code>font et font2</code></div><div><span>Émulateur</span><strong>shadPS4</strong></div></div>
+      <p class="firmware-note">Ces fichiers sont facultatifs. La mise à jour d’un jeu se place à côté du dossier du jeu; ce n’est pas un firmware.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="xbox">
+      <header><span class="firmware-symbol" aria-hidden="true">XB</span><span class="badge">Requis</span></header>
+      <h2>Xbox d’origine</h2>
+      <p>xemu demande plusieurs fichiers système provenant de ta propre Xbox pour démarrer correctement.</p>
+      <div class="specs"><div><span>Boot ROM</span><code>mcpx_1.0.bin</code></div><div><span>BIOS</span><code>flash.bin</code></div><div><span>Disque</span><code>.qcow2 ou .img</code></div></div>
+      <p class="firmware-note">Dans Rétro : page Xbox → <strong>Fichiers de ta console</strong>. La Xbox 360 n’a pas de BIOS à ajouter dans Rétro.</p>
+    </article>
+
+    <article class="panneau firmware-card" id="autres">
+      <header><span class="firmware-symbol" aria-hidden="true">+</span><span class="badge pret">Pas de BIOS à ajouter</span></header>
+      <h2>Autres consoles</h2>
+      <p>Rétro n’a pas de formulaire de firmware pour les autres systèmes. Pour la 3DS, les jeux ajoutés doivent déjà être déchiffrés.</p>
+      <div class="specs"><div><span>Xbox 360</span><strong>aucun fichier système requis</strong></div><div><span>3DS</span><strong>jeux déchiffrés</strong></div><div><span>DS, NES, SNES, N64, PS1, PSP</span><strong>pas de BIOS à ajouter</strong></div></div>
+      <p class="firmware-note"><a href="guides.html#fichiers">Les étapes et formats par console sont dans le guide.</a></p>
+    </article>
+  </section>
+
+  <p class="encadre important">N’utilise que des fichiers système provenant de tes propres consoles et des copies de jeux que tu as le droit d’utiliser. Le catalogue public de Rétro ne publie pas de clés, de BIOS ni de jeux commerciaux.</p>
 </main>
 <footer class="site-pied">
   <div class="contenu">

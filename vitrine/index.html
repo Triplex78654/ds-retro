@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<script src="theme-vitrine.js"></script>
 <title>Rétro · toutes tes consoles dans une seule appli Windows</title>
 <meta name="description" content="Rétro est une appli Windows gratuite et libre qui trouve tes jeux sur ton PC, les range par console et les lance : NES, Super Nintendo, N64, PlayStation, DS, 3DS, Switch, Switch 2, PSP, PS2, PS3, PS4, Xbox, Xbox 360.">
 <link rel="icon" href="../images/icone-180.png">
@@ -27,24 +28,33 @@
       <a href="changelog.html">Nouveautés</a>
     </nav>
     <span class="espace"></span>
+    <button type="button" class="btn theme-site-toggle" data-theme-toggle aria-label="Passer au thème clair">☀ Clair</button>
     <a class="btn principal" href="telecharger.html">Télécharger</a>
   </div>
 </header>
 <main>
   <section class="hero-site">
     <div class="contenu">
-      <h1>Rétro<span>.</span></h1>
-      <p class="accroche">Toutes tes consoles. Une seule appli.</p>
-      <p class="sous">Rétro trouve les jeux déjà présents sur ton PC, les range par console avec leur jaquette et les lance en un clic, au clavier ou à la manette. Gratuit, libre, sans compte.</p>
-      <div class="actions">
-        <a class="btn principal grand" href="telecharger.html">Télécharger pour Windows</a>
-        <a class="btn grand" href="guides.html">Voir les guides</a>
+      <div class="hero-copy">
+        <span class="surtitre">Ta collection, enfin réunie</span>
+        <h1>Rétro<span>.</span></h1>
+        <p class="accroche">Toutes tes consoles. Une seule appli.</p>
+        <p class="sous">Rétro trouve les jeux déjà présents sur ton PC, les range par console et les lance au clavier ou à la manette. Gratuit, libre et sans compte.</p>
+        <div class="actions">
+          <a class="btn principal grand" href="telecharger.html">Télécharger pour Windows</a>
+          <a class="btn grand" href="guides.html">Voir les guides</a>
+        </div>
+        <p class="note">Windows 10 et 11 · Logiciel libre GPL-3.0 · Aucun jeu inclus</p>
+        <div class="hero-stats" aria-label="En bref">
+          <div><strong>14</strong><span>consoles compatibles</span></div>
+          <div><strong>1</strong><span>bibliothèque réunie</span></div>
+          <div><strong>0</strong><span>jeu fourni</span></div>
+        </div>
       </div>
-      <p class="note">Windows 10 et 11 (64 bits) · Logiciel libre GPL-3.0 · Aucun jeu inclus</p>
       <figure class="ecran">
-        <img src="captures/accueil.png" width="1440" height="900" alt="Accueil de l'appli Rétro : bandeau Reprendre, chiffres de la collection, jeux récents et consoles.">
+        <img src="captures/accueil.png" width="1440" height="900" alt="Capture de l'accueil de Rétro avec les jeux récents et les consoles de la bibliothèque.">
       </figure>
-      <p class="legende">Capture réelle de Rétro 0.7, avec des jeux de démonstration.</p>
+      <p class="legende">Aperçu de l'application Rétro, avec des jeux de démonstration.</p>
     </div>
   </section>
 
@@ -66,7 +76,7 @@
       <div class="grille">
         <article class="panneau fonction"><i aria-hidden="true">⌕</i><h3>Recherche automatique</h3><p>Rétro fouille tes dossiers habituels et tes autres disques, puis range chaque jeu dans sa console. Un jeu supprimé disparaît de la liste.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">▶</i><h3>Lancement en un clic</h3><p>NES, Super Nintendo, N64, PlayStation et DS tournent directement dans Rétro. Les autres consoles s'ouvrent dans leur émulateur, réglé pour toi.</p></article>
-        <article class="panneau fonction"><i aria-hidden="true">⤓</i><h3>Émulateurs installés pour toi</h3><p>Azahar, Eden, Lichii, PPSSPP, PCSX2 et RPCS3 sont téléchargés depuis leur page officielle au premier jeu, puis mis à jour sans perdre tes réglages.</p></article>
+        <article class="panneau fonction"><i aria-hidden="true">⤓</i><h3>Émulateurs installés pour toi</h3><p>Azahar, Eden, Lichii, PPSSPP, PCSX2, RPCS3, shadPS4, xemu et Xenia Canary sont installés depuis leurs sources officielles. Rétro vérifie leurs versions et propose les mises à jour sans effacer tes réglages.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">◎</i><h3>Manette et clavier</h3><p>Navigation complète à la manette, commandes clavier prêtes à l'emploi pour chaque console, page pour tester ta manette.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">◐</i><h3>Ton style</h3><p>Six thèmes néon ou ta propre couleur, mode sombre ou clair, intensité des lueurs réglable, animations désactivables.</p></article>
         <article class="panneau fonction"><i aria-hidden="true">★</i><h3>Favoris et reprise</h3><p>Marque tes jeux préférés, retrouve les derniers lancés sur l'accueil et reprends en un clic.</p></article>
@@ -77,7 +87,7 @@
 
     <section class="bloc" id="consoles">
       <span class="surtitre">Consoles compatibles</span>
-      <h2>Dix consoles, une seule étagère</h2>
+      <h2>Quatorze consoles, une seule étagère</h2>
       <p class="chapeau">Les jeux, BIOS, clés et firmwares viennent de tes propres consoles et cartouches : Rétro n'en fournit aucun.</p>
       <div class="consoles-site" id="liste-consoles"></div>
     </section>
@@ -91,7 +101,7 @@
         <figure><img src="captures/console-3ds.png" width="1440" height="900" loading="lazy" alt="Page de la console 3DS dans Rétro avec l'installation d'Azahar."><figcaption>Page d'une console : son émulateur, ses commandes et ses jeux.</figcaption></figure>
         <figure><img src="captures/theme-vert-sombre.png" width="1440" height="900" loading="lazy" alt="Accueil de Rétro en thème vert néon."><figcaption>Vert néon, mode sombre.</figcaption></figure>
       </div>
-      <p class="legende">Captures réelles de Rétro 0.7 avec des jeux de démonstration.</p>
+      <p class="legende">Captures de Rétro avec des jeux de démonstration.</p>
     </section>
 
     <section class="appel">
