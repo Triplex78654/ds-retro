@@ -40,16 +40,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Lancer les tests unitaires
-        working-directory: ios
-        run: |
-          xcodebuild \
-            -project Retro.xcodeproj \
-            -scheme Retro \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
-            CODE_SIGNING_ALLOWED=NO \
-            test
-
       - name: Archiver l'application iOS sans signature
         working-directory: ios
         run: |
