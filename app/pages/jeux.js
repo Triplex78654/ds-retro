@@ -18,8 +18,8 @@
       aide: "Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · <kbd>Maj</kbd> marcher · <kbd>Entrée</kbd> A (valider) · <kbd>Espace</kbd> B (retour) · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>↑↓←→</kbd> croix · <kbd>P</kbd> Start · <kbd>O</kbd> Select · souris = écran tactile. Avec une manette branchée (appuie sur un bouton ici avant de lancer), tout passe par la manette." },
     switch: { nom: "Switch", annee: 2017, sigle: "NX", support: "switch", externe: "Eden", h: 355, extensions: [".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch : .nsp ou .xci (avec tes clés et ton firmware).",
       aide: "Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · <kbd>Maj</kbd> marcher · souris caméra · clic gauche ZR · clic droit ZL · <kbd>Entrée</kbd> A · <kbd>Espace</kbd> B · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>↑↓←→</kbd> croix · <kbd>P</kbd> + · <kbd>O</kbd> − · <kbd>C</kbd> <kbd>V</kbd> clic des sticks. Manette : règle-la une fois dans Eden, l'appli la remet ensuite toute seule quand elle est branchée (appuie sur un de ses boutons ici avant de lancer)." },
-    switch2: { nom: "Switch 2", annee: 2025, sigle: "NX2", support: "switch2", externe: "Lichii", h: 205, extensions: [".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch 2 : .nsp ou .xci (avec les clés et le firmware de ta Switch 2). Range-les dans le dossier Switch 2 : Rétro ne peut pas distinguer un jeu Switch d'un jeu Switch 2 par son fichier.",
-      aide: "Émulation Switch 2 toute jeune : Lichii est une préversion, beaucoup de jeux ont encore des bugs. Mêmes touches que la Switch : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · souris caméra · clic gauche ZR · clic droit ZL · <kbd>Entrée</kbd> A · <kbd>Espace</kbd> B · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>P</kbd> + · <kbd>O</kbd> −. Manette : règle-la une fois dans Lichii, l'appli la remet ensuite toute seule." },
+    switch2: { nom: "Switch 2", annee: 2025, sigle: "NX2", support: "switch2", externe: "Églantine", h: 205, extensions: [".nup", ".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch 2 : .nup, .nsp ou .xci (avec les fichiers système de ta propre Switch 2). Range-les dans le dossier Switch 2 : Rétro ne peut pas distinguer un jeu Switch d'un jeu Switch 2 à partir d'un .nsp ou xci.",
+      aide: "L'émulation Switch 2 est encore expérimentale : il peut y avoir des bugs, des ralentissements ou des plantages. Mêmes touches que la Switch : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · souris caméra · clic gauche ZR · clic droit ZL · <kbd>Entrée</kbd> A · <kbd>Espace</kbd> B · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>P</kbd> + · <kbd>O</kbd> −. Manette : règle-la une fois dans l'émulateur choisi, l'appli la remet ensuite toute seule." },
     psp: { nom: "PSP", annee: 2004, sigle: "PSP", support: "umd", externe: "PPSSPP", h: 200, extensions: [".iso", ".cso", ".chd", ".pbp"], formats: "Tes jeux PSP : .iso, .cso, .chd ou .pbp." },
     ps2: { nom: "PlayStation 2", annee: 2000, sigle: "PS2", support: "dvd", externe: "PCSX2", h: 230, extensions: [".iso", ".chd", ".cso", ".zso", ".cue"], formats: "Tes jeux PS2 : .iso, .chd, .cso ou .cue (avec le BIOS de ta PS2)." },
     xbox: { nom: "Xbox", annee: 2001, sigle: "XB", support: "dvd", externe: "xemu", h: 120, extensions: [".iso"], formats: "Tes jeux Xbox : un .iso au format xiso (avec la boot ROM, le BIOS et le disque dur de ta Xbox)." },
@@ -30,6 +30,18 @@
   };
   for (const [id, c] of Object.entries(CONSOLES)) { c.id = id; c.page = "salon.html?console=" + encodeURIComponent(id); }
   const BIENTOT = [{ id: "gc", nom: "GameCube et Wii", sigle: "GC", support: "minidisque", h: 255, detail: "avec Dolphin" }];
+  const EMULATEURS_SWITCH2 = { "switch2-eglantine": "Églantine", "switch2-eden": "Eden NX2" };
+  const emulateurId = id => {
+    if (id !== "switch2") return id;
+    const choix = localStorage.getItem("retro-switch2-emulateur");
+    return EMULATEURS_SWITCH2[choix] ? choix : "switch2-eglantine";
+  };
+  const emulateurNom = id => EMULATEURS_SWITCH2[emulateurId(id)] || (CONSOLES[id] && CONSOLES[id].externe) || "";
+  const choisirEmulateur = (id, choix) => {
+    if (id !== "switch2" || !EMULATEURS_SWITCH2[choix]) return emulateurId(id);
+    localStorage.setItem("retro-switch2-emulateur", choix);
+    return choix;
+  };
 
   // ---------- Stockage local (IndexedDB) : jeux ajoutés à la main, sauvegardes, états ----------
   let base;
@@ -60,7 +72,7 @@
     }
     try { return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(octets)).normalize("NFC"); } catch (e) { return t; }
   }
-  const nomLisible = n => reparer(String(n)).replace(/\.(nds|gba|gbc|gb|nes|sfc|smc|z64|n64|v64|chd|pbp|zip|7z|iso|cci|3ds|cxi|cia|3dsx|zcci|zcxi|z3dsx|nsp|xci|nca|nro|nso|cso|zso|cue)$/i, "").replace(/[_]+/g, " ").trim();
+  const nomLisible = n => reparer(String(n)).replace(/\.(nds|gba|gbc|gb|nes|sfc|smc|z64|n64|v64|chd|pbp|zip|7z|iso|cci|3ds|cxi|cia|3dsx|zcci|zcxi|z3dsx|nup|nsp|xci|nca|nro|nso|cso|zso|cue)$/i, "").replace(/[_]+/g, " ").trim();
   const teinte = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   const initiales = t => nomLisible(t).split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0]).join("").toUpperCase() || "?";
   const cle = j => j.console + ":" + j.nom;
@@ -215,6 +227,7 @@
 
   window.RetroJeux = {
     CONSOLES, BIENTOT, db, nomLisible, teinte, initiales, cle, accepte, taille, provenance,
+    EMULATEURS_SWITCH2, emulateurId, emulateurNom, choisirEmulateur,
     jeuxDuDossier, lister, listerTout, favoris, estFavori, basculerFavori, recents, noterLancement, lancements, dernierLancement, ilYA,
     carte, lienFiche, deplacer, navigation, boutonMaj,
   };

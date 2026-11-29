@@ -24,7 +24,7 @@ const EMULATEURS = {
     portable: () => {},
   },
   switch: {
-    nom: "Eden", source: sourceEden, exe: "eden.exe",
+    nom: "Eden", source: sourceEden, exe: "eden.exe", fallbackCpu: true,
     args: jeu => ["-f", "-g", jeu],
     portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
     systeme: {
@@ -32,10 +32,28 @@ const EMULATEURS = {
       firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
     },
   },
-  // Switch 2 : Lichii, émulateur Switch 2 très expérimental dérivé d'Eden (mêmes dossiers : user/keys, user/nand, user/load).
-  // Les jeux Switch 2 ont besoin des clés et du firmware d'une Switch 2.
+  // Ancien profil Lichii : conservé pour récupérer les réglages, clés et sauvegardes des installations existantes.
   switch2: {
-    nom: "Lichii", source: sourceLichii, exe: "lichii.exe",
+    nom: "Lichii", source: sourceLichii, exe: "lichii.exe", fallbackCpu: true,
+    args: jeu => ["-f", "-g", jeu],
+    portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
+    systeme: {
+      cles: { titre: "Clés (prod.keys)", obligatoire: true, aide: "prod.keys et, si tu l'as, title.keys, sortis de ta Switch 2. Un jeu .nup déjà déchiffré n'en a pas besoin.", filtres: [{ name: "Clés Switch", extensions: ["keys"] }], plusieurs: true },
+      firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch 2 : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
+    },
+  },
+  // Deux choix Switch 2 récents : Églantine et Eden NX2 (build communautaire, pas l'Eden officiel).
+  "switch2-eglantine": {
+    nom: "Églantine", source: sourceEglantine, exe: "eglantine.exe", fallbackCpu: true,
+    args: jeu => ["-f", "-g", jeu],
+    portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
+    systeme: {
+      cles: { titre: "Clés (prod.keys)", obligatoire: true, aide: "prod.keys et, si tu l'as, title.keys, sortis de ta Switch 2. Un jeu .nup déjà déchiffré n'en a pas besoin.", filtres: [{ name: "Clés Switch", extensions: ["keys"] }], plusieurs: true },
+      firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch 2 : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
+    },
+  },
+  "switch2-eden": {
+    nom: "Eden NX2", source: sourceEdenNX2, exe: "eden.exe",
     args: jeu => ["-f", "-g", jeu],
     portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
     systeme: {
@@ -95,7 +113,7 @@ const EMULATEURS = {
 };
 
 // Émulateurs de la famille Eden (Switch et Switch 2) : mêmes dossiers, mêmes commandes, mêmes mods.
-const FAMILLE_EDEN = new Set(["switch", "switch2"]);
+const FAMILLE_EDEN = new Set(["switch", "switch2", "switch2-eglantine", "switch2-eden"]);
 const edenLike = c => FAMILLE_EDEN.has(c);
 
 // Modules PS4 que shadPS4 sait utiliser (liste de son guide de démarrage).
@@ -182,6 +200,15 @@ function sourceLichii() {
   const motif = fs.existsSync(fichierCompat("switch2")) ? /^lichii-windows-x86_64\.zip$/i : /^lichii-windows-x86_64-pgo\.zip$/i;
   return depuisGithub("zortos293/Lichii", motif, { avant: true });
 }
+// Églantine publie ses builds quotidiens sur GitHub ; le build standard est gardé pour les vieux processeurs.
+function sourceEglantine() {
+  const motif = fs.existsSync(fichierCompat("switch2-eglantine")) ? /^eglantine-windows-x86_64\.zip$/i : /^eglantine-windows-x86_64-pgo\.zip$/i;
+  return depuisGithub("Eglantine-Community/Eglantine", motif, { avant: true });
+}
+// Eden NX2 est une build communautaire expérimentale de Switch 2, distincte de la version Eden Switch.
+function sourceEdenNX2() {
+  return depuisGithub("eden-nx2/eden-nx2", /^eden-windows-x86_64\.zip$/i);
+}
 
 const dossierDe = c => path.join(app.getPath("userData"), "emulateurs", c);
 function trouver(dossier, nom, profondeur = 0) {
@@ -262,6 +289,14 @@ async function installer(c, progression) {
     fs.mkdirSync(cible, { recursive: true });
     fs.cpSync(path.dirname(exe), cible, { recursive: true, force: true });
     e.portable(cible);
+    // Reprend l'ancien profil Lichii sans le déplacer ni copier ses caches volumineux.
+    if (c === "switch2-eglantine" || c === "switch2-eden") {
+      const ancien = path.join(dossierDe("switch2"), "user"), nouveau = path.join(cible, "user");
+      for (const nom of ["keys", "nand", "config", "load", "sdmc"]) {
+        const source = path.join(ancien, nom), destination = path.join(nouveau, nom);
+        if (fs.existsSync(source) && !fs.existsSync(destination)) fs.cpSync(source, destination, { recursive: true });
+      }
+    }
     if (c === "xbox") reglerXemu(cible);
     fs.writeFileSync(path.join(dossier, "version.txt"), s.version || "inconnue");
   } finally {
@@ -440,7 +475,7 @@ async function importerSysteme(c, quoi, chemins, progression) {
   return etat(c);
 }
 
-// ---------- Mods Switch (Eden) et Switch 2 (Lichii) ----------
+// ---------- Mods des émulateurs Switch (famille Eden) ----------
 // Un mod = des dossiers exefs / romfs pour un jeu (identifiant à 16 chiffres hexadécimaux).
 // Eden les lit dans user/load/<IDENTIFIANT>/<nom du mod>/.
 const ID_JEU = /^0100[0-9a-f]{12}$/i;
@@ -555,7 +590,7 @@ async function lancer(c, cheminJeu, options = {}) {
   if (edenLike(c)) { try { if (require("./eden").retenirManette(path.dirname(exe)) && info) info = "Ta manette est retenue : elle marchera directement aux prochaines parties."; } catch (x) {} }
   if (options.info && info) options.info(info);
   // Version rapide (PGO) sur un processeur trop ancien (instruction inconnue) : on passe à la version pour tous les PC.
-  if (edenLike(c) && (code === 0xc000001d || code === -1073741795) && Date.now() - debut < 20000 && !fs.existsSync(fichierCompat(c))) {
+  if (e.fallbackCpu && (code === 0xc000001d || code === -1073741795) && Date.now() - debut < 20000 && !fs.existsSync(fichierCompat(c))) {
     fs.writeFileSync(fichierCompat(c), e.nom + " PGO ne démarre pas sur ce processeur : version standard.");
     if (options.etape) options.etape("Ton processeur n'accepte pas la version rapide de " + e.nom + " : installation de la version pour tous les PC…");
     await installer(c, p => options.etape && options.etape(p.texte));

@@ -214,7 +214,7 @@ ipcMain.handle("chercher-jeux", async e => {
   return rechercheAuto(choix.filePaths);
 });
 ipcMain.handle("recherche-relancer", () => rechercheAuto());
-// Mods Switch / Switch 2 : une archive (.zip / .7z) ou un dossier, rangé là où Eden ou Lichii lit les mods.
+// Mods Switch / Switch 2 : une archive (.zip / .7z) ou un dossier, rangé dans le profil de l'émulateur choisi.
 ipcMain.handle("mod-importer", async (e, c, enDossier) => {
   c = String(c);
   const { dialog } = require("electron");
@@ -235,6 +235,7 @@ ipcMain.handle("mod-retirer", (_e, c, id, nom) => {
 });
 ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   c = String(c); nom = String(nom);
+  const emu = c === "switch2" && ["switch2-eglantine", "switch2-eden"].includes(options && options.emulateur) ? options.emulateur : c;
   const dossier = DOSSIERS[c];
   if (!dossier || !nom || /[\\/]/.test(nom) || nom.startsWith(".")) return { ok: false, erreur: "Jeu introuvable" };
   let chemin = path.join(dossier, nom);
@@ -247,7 +248,7 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   const envoyer = texte => { if (texte && !e.sender.isDestroyed()) e.sender.send("emulateur-progression", { etape: "lancement", texte }); };
   let reduite = false, info = null;
   try {
-    await emulateurs.lancer(c, chemin, {
+    await emulateurs.lancer(emu, chemin, {
       manette: Boolean(options && options.manette),
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },

@@ -382,12 +382,14 @@
     for (const c of Object.values(R.CONSOLES).filter(c => c.externe)) {
       const li = document.createElement("li");
       li.innerHTML = '<span class="voyant"></span><div><strong></strong><small></small></div><span class="actions"></span>';
-      li.querySelector("strong").textContent = c.externe + " · " + c.nom;
+      li.querySelector("strong").textContent = R.emulateurNom(c.id) + " · " + c.nom;
       const small = li.querySelector("small"), actions = li.querySelector(".actions");
       const lien = document.createElement("a"); lien.className = "btn"; lien.href = c.page; lien.textContent = "Fichiers et jeux";
       ul.appendChild(li);
       if (!window.retroApp) { small.textContent = "Disponible dans l'appli Windows."; continue; }
-      const e = await retroApp.emulateurEtat(c.id).catch(() => null);
+      const emu = R.emulateurId(c.id);
+      const nomEmu = R.emulateurNom(c.id);
+      const e = await retroApp.emulateurEtat(emu).catch(() => null);
       const manque = e && e.systeme && Object.values(e.systeme).find(f => f.obligatoire && !f.present);
       li.className = e && e.installe && !manque ? "ok" : "attente";
       small.textContent = !e ? "État inconnu." : !e.installe ? "Pas encore installé : il se télécharge au premier jeu." : "Version " + (e.version || "?") + " installée" + (manque ? " · à ajouter : " + manque.titre : " · prêt");
@@ -396,12 +398,12 @@
       b.addEventListener("click", async () => {
         b.disabled = true;
         if (e && e.installe) {
-          const v = await retroApp.derniereVersionEmulateur(c.id).catch(() => null);
-          if (!v) { small.textContent = "Impossible de joindre le site de " + c.externe + "."; b.disabled = false; return; }
+          const v = await retroApp.derniereVersionEmulateur(emu).catch(() => null);
+          if (!v) { small.textContent = "Impossible de joindre le dépôt de " + nomEmu + "."; b.disabled = false; return; }
           if (v === e.version) { small.textContent = "Version " + e.version + " : c'est la dernière."; b.disabled = false; return; }
         }
         const arret = retroApp.surProgression(pr => { small.textContent = pr.etape === "telechargement" && pr.total ? pr.texte + " : " + Math.round(pr.recus / pr.total * 100) + " %" : pr.texte; });
-        const r = await retroApp.installerEmulateur(c.id);
+        const r = await retroApp.installerEmulateur(emu);
         arret();
         if (!r.ok) { small.textContent = "Installation impossible : " + r.erreur; b.disabled = false; return; }
         emulateurs();

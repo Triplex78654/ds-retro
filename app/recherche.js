@@ -10,7 +10,7 @@ const PAR_EXTENSION = {
   ".nes": "nes", ".fds": "nes", ".sfc": "snes", ".smc": "snes", ".z64": "n64", ".n64": "n64", ".v64": "n64",
   ".nds": "ds", ".gba": "ds", ".gb": "ds", ".gbc": "ds",
   ".cia": "3ds", ".cci": "3ds", ".cxi": "3ds", ".3dsx": "3ds", ".zcci": "3ds", ".zcxi": "3ds", ".z3dsx": "3ds",
-  ".nsp": "switch", ".xci": "switch",
+  ".nsp": "switch", ".xci": "switch", ".nup": "switch2",
   ".cso": "psp", ".zso": "ps2",
   ".gcm": "gc", ".rvz": "gc", ".wbfs": "gc", ".gcz": "gc", ".wia": "gc",
 };

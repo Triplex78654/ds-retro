@@ -37,6 +37,8 @@
   .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
   .barre p { margin: 0 0 0 6px; color: var(--texte-2); font-size: 13px; }
   .barre .espace { flex: 1; }
+  .choix-emulateur { display: flex; align-items: center; gap: 8px; color: var(--texte-2); font-size: 13px; }
+  .choix-emulateur[hidden] { display: none; }
   .barre input[type=search] { width: min(280px, 100%); border-radius: 99px; }
   .filtre[aria-pressed="true"] { background: var(--accent-doux); border-color: var(--accent-bord); }
   .grille-jeux { margin-top: 16px; }
@@ -143,18 +145,21 @@
       </div>
     </div>
     <div class="barre" id="barre-emulateur" hidden>
+      <label class="choix-emulateur" id="choix-emulateur-switch2" hidden for="moteur-switch2">Émulateur Switch 2
+        <select id="moteur-switch2"><option value="switch2-eglantine">Églantine</option><option value="switch2-eden">Eden NX2</option></select>
+      </label>
       <button type="button" class="btn principal" id="installer-emulateur" hidden></button>
       <button type="button" class="btn" id="maj-emulateur" hidden></button>
       <p class="statut" id="etat-emulateur" role="status"></p>
     </div>
     <section class="systeme" id="systeme" hidden aria-labelledby="titre-systeme">
       <h2 id="titre-systeme">Fichiers de ta console</h2>
-      <p>Ils viennent de ta propre console : l'appli les range au bon endroit, ils ne quittent jamais ton PC.</p>
+      <p>Ils viennent de ta propre console : l'appli les range dans le profil de l'émulateur choisi et ils ne quittent jamais ton PC. Si tu changes d'émulateur, ajoute-les une fois dans son profil aussi.</p>
       <ul id="liste-systeme"></ul>
     </section>
     <section class="systeme" id="mods" hidden aria-labelledby="titre-mods">
       <h2 id="titre-mods">Mods</h2>
-      <p>Un mod change un jeu (2 joueurs, nouveaux costumes…). Donne l'archive du mod telle quelle : l'appli la range pour l'émulateur (Eden ou Lichii). Le jeu lui-même reste à part.</p>
+      <p>Un mod change un jeu (2 joueurs, nouveaux costumes…). Donne l'archive du mod telle quelle : l'appli la range pour l'émulateur choisi. Le jeu lui-même reste à part.</p>
       <ul id="liste-mods"></ul>
       <div class="actions-mods"><button type="button" class="btn" id="ajouter-mod">Ajouter un mod</button><button type="button" class="btn" id="ajouter-mod-dossier">Choisir un dossier de mod</button></div>
     </section>
@@ -265,6 +270,8 @@
   const C = CONSOLES[id];
   const $ = x => document.getElementById(x);
   if (!C) { location.href = "accueil.html"; return; }
+  const emulatorId = () => R.emulateurId(id);
+  const emulatorNom = () => R.emulateurNom(id);
   document.title = "Rétro · " + C.nom;
   document.documentElement.style.setProperty("--h", C.h);
   $("titre").textContent = C.nom;
@@ -362,7 +369,7 @@
     info("Provenance", R.provenance(j));
     const derniere = R.dernierLancement(j);
     info("Dernière partie", derniere ? R.ilYA(derniere) : "jamais lancé");
-    info("Lancé avec", C.externe ? C.externe + " (émulateur Windows)" : C.ds ? "la console DS de Rétro" : "l'émulateur intégré à Rétro");
+    info("Lancé avec", C.externe ? emulatorNom() + " (émulateur Windows)" : C.ds ? "la console DS de Rétro" : "l'émulateur intégré à Rétro");
     majLiensJeu(j);
     majFavori();
     // Réglages utiles pour ce jeu
@@ -402,7 +409,7 @@
     if (!C.externe) { b.className = "badge pret"; b.textContent = "Prêt à jouer"; return; }
     if (!window.retroApp) { b.className = "badge alerte"; b.textContent = "Appli Windows nécessaire"; return; }
     const manque = manqueSysteme(etatEmulateur);
-    if (!etatEmulateur || !etatEmulateur.installe) { b.className = "badge alerte"; b.textContent = C.externe + " s'installe au lancement"; }
+    if (!etatEmulateur || !etatEmulateur.installe) { b.className = "badge alerte"; b.textContent = emulatorNom() + " s'installe au lancement"; }
     else if (manque) { b.className = "badge alerte"; b.textContent = "À ajouter : " + manque.titre; }
     else { b.className = "badge pret"; b.textContent = etatEmulateur.nom + " " + (etatEmulateur.version || "") + " prêt"; }
   }
@@ -513,7 +520,7 @@
     const arret = retroApp.surProgression(p => {
       $("etat-emulateur").textContent = p.etape === "telechargement" && p.total ? p.texte + " : " + Math.round(p.recus / p.total * 100) + " %" : p.texte;
     });
-    const r = await retroApp.importerSysteme(id, quoi, dossier);
+    const r = await retroApp.importerSysteme(emulatorId(), quoi, dossier);
     arret(); occupe = false;
     if (r.ok) { await majEmulateur(); $("etat-emulateur").textContent = "C'est rangé. " + $("etat-emulateur").textContent; }
     else if (!r.annule) $("etat-emulateur").textContent = "Import impossible : " + r.erreur + ".";
@@ -528,9 +535,9 @@
       const li = document.createElement("li"); li.className = "present";
       li.innerHTML = '<span class="voyant" aria-hidden="true"></span><div><strong></strong><small></small></div><span class="actions"><button type="button">Retirer</button></span>';
       li.querySelector("strong").textContent = m.nom;
-      li.querySelector("small").textContent = "Pour " + (JEUX_CONNUS[m.id] || "le jeu " + m.id) + " · actif dans " + C.externe + " (désactivable dans les propriétés du jeu)";
+      li.querySelector("small").textContent = "Pour " + (JEUX_CONNUS[m.id] || "le jeu " + m.id) + " · actif dans " + emulatorNom() + " (désactivable dans les propriétés du jeu)";
       li.querySelector("button").addEventListener("click", async () => {
-        const r = await retroApp.retirerMod(id, m.id, m.nom);
+        const r = await retroApp.retirerMod(emulatorId(), m.id, m.nom);
         if (r.ok) dessinerMods(r.etat.mods); else $("etat-emulateur").textContent = "Impossible de retirer : " + r.erreur;
       });
       ul.appendChild(li);
@@ -540,22 +547,26 @@
     if (occupe) return;
     occupe = true;
     const arret = retroApp.surProgression(p => { $("etat-emulateur").textContent = p.etape === "telechargement" && p.total ? p.texte + " : " + Math.round(p.recus / p.total * 100) + " %" : p.texte; });
-    const r = await retroApp.importerMod(id, dossier);
+    const r = await retroApp.importerMod(emulatorId(), dossier);
     arret(); occupe = false;
     if (r.ok) {
       dessinerMods(r.etat.mods);
-      $("etat-emulateur").textContent = "Mod ajouté : " + r.mods.map(m => m.nom + " pour " + (JEUX_CONNUS[m.id] || m.id)).join(", ") + ". Lance le jeu : " + C.externe + " le charge tout seul.";
+      $("etat-emulateur").textContent = "Mod ajouté : " + r.mods.map(m => m.nom + " pour " + (JEUX_CONNUS[m.id] || m.id)).join(", ") + ". Lance le jeu : " + emulatorNom() + " le charge tout seul.";
     } else if (!r.annule) $("etat-emulateur").textContent = "Mod impossible à ajouter : " + r.erreur + ".";
   }
   $("ajouter-mod").addEventListener("click", () => ajouterMod(false));
   $("ajouter-mod-dossier").addEventListener("click", () => ajouterMod(true));
-  const manqueSysteme = e => e && e.systeme && Object.values(e.systeme).find(f => f.obligatoire && !f.present);
+  const manqueSysteme = (e, jeu = jeuFiche) => {
+    if (!e || !e.systeme) return null;
+    return Object.entries(e.systeme).find(([quoi, f]) => f.obligatoire && !f.present
+      && !(id === "switch2" && quoi === "cles" && jeu && /\.nup$/i.test(jeu.nom)))?.[1] || null;
+  };
   $("maj-emulateur").addEventListener("click", async () => { if (await installerEmulateur()) $("maj-emulateur").hidden = true; });
 
   async function majEmulateur() {
     if (!C.externe) return;
     if (!window.retroApp) { $("etat-emulateur").textContent = "La " + C.nom + " marche seulement dans l'appli Rétro pour PC."; return; }
-    const e = await retroApp.emulateurEtat(id);
+    const e = await retroApp.emulateurEtat(emulatorId());
     emulateurPret = Boolean(e && e.installe);
     etatEmulateur = e;
     dessinerSysteme(e && e.systeme);
@@ -565,7 +576,7 @@
     // Nouvelle version de l'émulateur : bouton pour mettre à jour (clés, BIOS et sauvegardes gardés).
     if (emulateurPret && retroApp.derniereVersionEmulateur && !verifiee) {
       verifiee = true;
-      retroApp.derniereVersionEmulateur(id).then(v => {
+      retroApp.derniereVersionEmulateur(emulatorId()).then(v => {
         if (v && e.version && v !== e.version) { $("maj-emulateur").hidden = false; $("maj-emulateur").textContent = "Mettre à jour " + e.nom + " (" + v + ")"; }
       });
     }
@@ -574,8 +585,8 @@
       $("etat-emulateur").textContent = e.nom + " " + (e.version || "") + " est installé. Choisis un jeu : il s'ouvre dans " + e.nom + ", ferme-le pour revenir ici.";
       b.hidden = true;
     } else {
-      $("etat-emulateur").textContent = C.externe + " n'est pas encore installé. L'appli le télécharge depuis son site officiel quand tu lances ton premier jeu.";
-      b.hidden = false; b.textContent = "Installer " + C.externe + " maintenant";
+      $("etat-emulateur").textContent = emulatorNom() + " n'est pas encore installé. L'appli le télécharge depuis le dépôt du projet quand tu lances ton premier jeu.";
+      b.hidden = false; b.textContent = "Installer " + emulatorNom() + " maintenant";
     }
   }
   async function installerEmulateur() {
@@ -586,7 +597,7 @@
         ? p.texte + " : " + Math.round(p.recus / p.total * 100) + " % (" + Math.round(p.total / 1e6) + " Mo)"
         : p.texte;
     });
-    const r = await retroApp.installerEmulateur(id);
+    const r = await retroApp.installerEmulateur(emulatorId());
     arret(); occupe = false; $("installer-emulateur").disabled = false;
     if (!r.ok) { $("etat-emulateur").textContent = "Installation impossible : " + r.erreur + ". Vérifie ta connexion, puis réessaie."; return false; }
     await majEmulateur();
@@ -594,10 +605,23 @@
   }
   $("installer-emulateur").addEventListener("click", installerEmulateur);
   let etatEmulateur = null, verifiee = false;
+  if (id === "switch2") {
+    const choix = $("moteur-switch2");
+    $("choix-emulateur-switch2").hidden = false;
+    choix.value = emulatorId();
+    choix.addEventListener("change", async () => {
+      if (occupe) { choix.value = emulatorId(); return; }
+      R.choisirEmulateur(id, choix.value);
+      verifiee = false;
+      $("maj-emulateur").hidden = true;
+      await majEmulateur();
+      majEtatFiche();
+    });
+  }
   async function lancerExterne(jeu) {
     if (!window.retroApp || occupe) return;
     if (!emulateurPret && !(await installerEmulateur())) return;
-    const manque = manqueSysteme(etatEmulateur);
+    const manque = manqueSysteme(etatEmulateur, jeu);
     if (manque) {
       $("etat-emulateur").textContent = "Avant de jouer, ajoute : " + manque.titre + " (plus bas).";
       $("systeme").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -606,12 +630,12 @@
     }
     occupe = true;
     R.noterLancement(jeu);
-    $("etat-emulateur").textContent = nomLisible(jeu.nom) + " est lancé dans " + C.externe + ". Ferme " + C.externe + " pour revenir ici.";
+    $("etat-emulateur").textContent = nomLisible(jeu.nom) + " est lancé dans " + emulatorNom() + ". Ferme " + emulatorNom() + " pour revenir ici.";
     const arret = retroApp.surProgression(p => { $("etat-emulateur").textContent = p.texte; });
     // Lettres réelles du clavier (AZERTY, QWERTZ…) pour que les émulateurs mettent les touches à la bonne place.
     let disposition = {};
     try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) { const m = await navigator.keyboard.getLayoutMap(); for (const [code, lettre] of m) if (/^Key[A-Z]$/.test(code)) disposition[code] = lettre; } } catch (e) {}
-    const r = await retroApp.lancerExterne(id, jeu.nom, { manette: manetteVue, disposition });
+    const r = await retroApp.lancerExterne(id, jeu.nom, { manette: manetteVue, disposition, emulateur: emulatorId() });
     arret();
     occupe = false;
     if (!r.ok) $("etat-emulateur").textContent = "Lancement impossible : " + r.erreur + ".";
