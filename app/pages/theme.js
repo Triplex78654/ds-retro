@@ -11,8 +11,12 @@
     orange: { nom: "Ambre", couleur: "#c49a68" },
     rose: { nom: "Rose poudré", couleur: "#b982a2" },
   };
+  const FONDS = {
+    japon: { nom: "Pixel Art japonais", description: "Mont Fuji, cerisiers et lanternes", fichier: "fonds/pixel-japonais.svg" },
+    gaming: { nom: "Gaming Room", description: "Setup gaming violet et consoles rétro", fichier: "fonds/gaming-room.svg" },
+  };
   // schema : "dark" | "light" | "light dark" (suit Windows). Sombre par défaut : c'est l'identité de Rétro.
-  const DEFAUT = { palette: "violet", perso: "#978bd0", schema: "dark", lueur: 18, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
+  const DEFAUT = { palette: "violet", perso: "#978bd0", schema: "dark", fond: "japon", lueur: 18, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
 
   const lire = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || "{}") }; } catch (e) { return { ...DEFAUT }; } };
   const couleurDe = p => (p.palette === "perso" ? p.perso : (PALETTES[p.palette] || PALETTES.violet).couleur);
@@ -30,6 +34,9 @@
     if (!meta) { meta = document.createElement("meta"); meta.name = "color-scheme"; document.head.prepend(meta); }
     meta.content = ["dark", "light", "light dark"].includes(p.schema) ? p.schema : "dark";
     const c = couleurDe(p);
+    const fond = FONDS[p.fond] || FONDS.japon;
+    r.style.setProperty("--image-fond", 'url("' + fond.fichier + '")');
+    r.dataset.fond = p.fond in FONDS ? p.fond : "japon";
     r.style.setProperty("--accent", c);
     r.style.setProperty("--sur-accent", surAccent(c));
     r.style.setProperty("--lueur", String(Math.max(0, Math.min(100, Number(p.lueur) || 0)) / 100));
@@ -44,7 +51,7 @@
   }
   function reinitialiser() { try { localStorage.removeItem(CLE); } catch (e) {} appliquer(lire()); }
 
-  window.RetroTheme = { PALETTES, DEFAUT, lire, enregistrer, reinitialiser, couleurDe, surAccent };
+  window.RetroTheme = { PALETTES, FONDS, DEFAUT, lire, enregistrer, reinitialiser, couleurDe, surAccent };
   appliquer(lire());
   // Changement fait dans une autre page de l'appli : appliqué tout de suite ici aussi.
   addEventListener("storage", e => { if (e.key === CLE || e.key === null) appliquer(lire()); });

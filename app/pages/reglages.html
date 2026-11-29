@@ -94,6 +94,9 @@
       <h2 id="t-apparence">Apparence</h2>
       <p class="intro">Les changements s'appliquent tout de suite, dans toutes les pages de Rétro.</p>
       <div class="palettes" id="palettes" role="radiogroup" aria-label="Couleur du thème"></div>
+      <h3>Thème d'arrière-plan</h3>
+      <p class="intro">Choisis l'ambiance de ton espace de jeu. Ton choix est conservé sur cet appareil.</p>
+      <div class="fonds-themes" id="fonds-themes" role="radiogroup" aria-label="Thème d'arrière-plan"></div>
       <div class="ligne">
         <div><strong>Mode</strong><small>Sombre, clair, ou comme Windows.</small></div>
         <div class="segments" role="radiogroup" aria-label="Mode">
@@ -200,12 +203,24 @@
   palettes.appendChild(perso);
   function remplir() {
     for (const r of document.querySelectorAll("input[name=palette]")) r.checked = r.value === p.palette;
+    for (const r of document.querySelectorAll("input[name=fond]")) r.checked = r.value === (p.fond || "japon");
     for (const r of document.querySelectorAll("input[name=schema]")) r.checked = r.value === p.schema;
     $("couleur-perso").value = p.perso;
     $("lueur").value = p.lueur; $("animations").checked = p.animations; $("taille").value = p.taille;
     $("accueilRecents").checked = p.accueilRecents; $("accueilStats").checked = p.accueilStats;
   }
+  const fonds = $("fonds-themes");
+  for (const [id, fond] of Object.entries(RetroTheme.FONDS)) {
+    const l = document.createElement("label"); l.className = "fond-option";
+    l.style.setProperty("--vignette", 'url("' + fond.fichier + '")');
+    l.innerHTML = '<input type="radio" name="fond"><span class="fond-apercu" aria-hidden="true"></span><span class="fond-texte"><strong></strong><small></small></span>';
+    l.querySelector("input").value = id;
+    l.querySelector("strong").textContent = fond.nom;
+    l.querySelector("small").textContent = fond.description + (id === "japon" ? " · Par défaut" : "");
+    fonds.appendChild(l);
+  }
   remplir();
+  fonds.addEventListener("change", e => { if (e.target.name === "fond") sauver({ fond: e.target.value }); });
   palettes.addEventListener("change", e => { if (e.target.name === "palette") sauver({ palette: e.target.value }); });
   $("couleur-perso").addEventListener("input", e => { perso.querySelector("input[type=radio]").checked = true; sauver({ palette: "perso", perso: e.target.value }); });
   for (const r of document.querySelectorAll("input[name=schema]")) r.addEventListener("change", e => sauver({ schema: e.target.value }));
