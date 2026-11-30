@@ -10,7 +10,9 @@ const PAR_EXTENSION = {
   ".nes": "nes", ".fds": "nes", ".sfc": "snes", ".smc": "snes", ".z64": "n64", ".n64": "n64", ".v64": "n64",
   ".nds": "ds", ".gba": "ds", ".gb": "ds", ".gbc": "ds",
   ".cia": "3ds", ".cci": "3ds", ".cxi": "3ds", ".3dsx": "3ds", ".zcci": "3ds", ".zcxi": "3ds", ".z3dsx": "3ds",
-  ".nsp": "switch", ".xci": "switch", ".nca": "switch", ".nro": "switch", ".nso": "switch", ".nup": "switch2",
+  // NCA/NSO sont des composants internes ; NRO est une application homebrew.
+  // Ils ne sont pas présentés comme des jeux dans la bibliothèque.
+  ".nsp": "switch", ".xci": "switch", ".nup": "switch2",
   ".cso": "psp", ".zso": "ps2",
   ".gcm": "gc", ".rvz": "gc", ".wbfs": "gc", ".gcz": "gc", ".wia": "gc",
 };
@@ -271,22 +273,38 @@ function sansDoublons(trouves) {
   return [...garde.values()];
 }
 
-// Corrige les anciennes bibliothèques : un .nsp/.xci Pokopia précédemment rangé en Switch
-// est déplacé vers Switch 2 au prochain démarrage, sans toucher au fichier sur le disque.
+// Nettoie les anciennes bibliothèques Switch sans toucher aux fichiers sur le disque.
+// NCA/NSO sont des composants de contenu, NRO est du homebrew : aucun n'est un jeu autonome
+// à afficher dans la catégorie des jeux commerciaux. Les NSP/XCI restent conservés.
 function reclasserBibliotheque(bibliotheque) {
-  const switch1 = bibliotheque.switch || [];
-  const switch2 = bibliotheque.switch2 || (bibliotheque.switch2 = []);
-  const garder = [];
-  let deplaces = 0;
+  const fichiersInternes = new Set([".nca", ".nro", ".nso"]);
+  const switch1 = Array.isArray(bibliotheque.switch) ? bibliotheque.switch : [];
+  const switch2 = Array.isArray(bibliotheque.switch2) ? bibliotheque.switch2 : [];
+  const garderSwitch1 = [];
+  const garderSwitch2 = [];
+  let changements = 0;
+
   for (const jeu of switch1) {
-    const ext = path.extname(jeu.chemin || jeu.nom || "").toLowerCase();
-    if ([".nsp", ".xci", ".nca", ".nro", ".nso"].includes(ext) && versionSwitch(jeu.chemin || jeu.nom || "") === "switch2") {
-      if (!switch2.some(x => x.chemin === jeu.chemin)) switch2.push(jeu);
-      deplaces++;
-    } else garder.push(jeu);
+    const chemin = jeu.chemin || jeu.nom || "";
+    const ext = path.extname(chemin).toLowerCase();
+    if (fichiersInternes.has(ext)) { changements++; continue; }
+    if ([".nsp", ".xci"].includes(ext) && versionSwitch(chemin) === "switch2") {
+      if (!switch2.some(x => x.chemin === jeu.chemin)) {
+        garderSwitch2.push(jeu);
+      }
+      changements++;
+    } else garderSwitch1.push(jeu);
   }
-  bibliotheque.switch = garder;
-  return deplaces;
+
+  for (const jeu of switch2) {
+    const ext = path.extname(jeu.chemin || jeu.nom || "").toLowerCase();
+    if (fichiersInternes.has(ext)) { changements++; continue; }
+    if (!garderSwitch2.some(x => x.chemin === jeu.chemin)) garderSwitch2.push(jeu);
+  }
+
+  bibliotheque.switch = garderSwitch1;
+  bibliotheque.switch2 = garderSwitch2;
+  return changements;
 }
 
 module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, estJeuSwitch2, reclasserBibliotheque };
