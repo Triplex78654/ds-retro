@@ -546,6 +546,21 @@ function retirerMod(c, id, nom) {
   fs.rmSync(path.join(path.dirname(exeDe(c)), "user", "load", id, nom), { recursive: true, force: true });
 }
 
+// Un dump Switch 2 extrait se lance via ExeFS/main, pas en passant le dossier entier à l'émulateur.
+// Accepte aussi le dossier ExeFS lui-même ; ne modifie jamais les fichiers du jeu.
+function fichierPrincipalSwitch2(chemin) {
+  try {
+    if (!fs.statSync(chemin).isDirectory()) return chemin;
+    const noms = new Map(fs.readdirSync(chemin, { withFileTypes: true }).map(e => [e.name.toLowerCase(), e.name]));
+    const exefsNom = noms.get("exefs");
+    const exefs = exefsNom ? path.join(chemin, exefsNom) : chemin;
+    const fichiers = new Map(fs.readdirSync(exefs, { withFileTypes: true }).map(e => [e.name.toLowerCase(), e]));
+    const main = fichiers.get("main"), npdm = fichiers.get("main.npdm");
+    if (main && main.isFile() && npdm && npdm.isFile()) return path.join(exefs, main.name);
+  } catch (e) { /* L'émulateur donnera son erreur habituelle si le dossier est incomplet. */ }
+  return chemin;
+}
+
 // Lance le jeu ; renvoie une promesse résolue quand l'émulateur se ferme.
 // options.manette : une manette est branchée (les commandes de l'émulateur suivent).
 const executer = (exe, args) => new Promise((ok, ko) => {
@@ -558,6 +573,7 @@ async function lancer(c, cheminJeu, options = {}) {
   const exe = exeDe(c);
   if (!exe) throw new Error(e ? e.nom + " n'est pas installé" : "Console inconnue");
   let jeu = cheminJeu;
+  if (c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden") jeu = fichierPrincipalSwitch2(cheminJeu);
   if (c === "3ds") {
     const azahar = require("./azahar");
     try { azahar.reglerCommandes(Boolean(options.manette)); } catch (x) { /* réglages impossibles : Azahar garde les siens */ }
@@ -599,4 +615,4 @@ async function lancer(c, cheminJeu, options = {}) {
   return code;
 }
 
-module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };

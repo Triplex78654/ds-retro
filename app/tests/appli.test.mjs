@@ -191,6 +191,26 @@ test("Lichii (Switch 2) : préversion GitHub la plus récente, version rapide ou
   assert.equal(emulateurs.edenLike("ps4"), false);
 });
 
+test("Switch 2 : le lancement d'un dossier extrait transmet ExeFS/main à l'émulateur", () => {
+  const Module = require("node:module");
+  const charger = Module._load;
+  const ici = require.resolve(path.join(racine, "emulateurs.js"));
+  delete require.cache[ici];
+  Module._load = function (r, ...a) { return r === "electron" ? { app: { getPath: () => tmp }, net: {} } : charger.call(this, r, ...a); };
+  let emulateurs;
+  try { emulateurs = require(ici); } finally { Module._load = charger; delete require.cache[ici]; }
+  const racineJeu = path.join(tmp, "switch2-lancement");
+  const exefs = path.join(racineJeu, "ExeFS");
+  fs.mkdirSync(exefs, { recursive: true });
+  fs.writeFileSync(path.join(exefs, "main"), "executable");
+  fs.writeFileSync(path.join(exefs, "main.npdm"), "metadata");
+  assert.equal(emulateurs.fichierPrincipalSwitch2(racineJeu), path.join(exefs, "main"));
+  assert.equal(emulateurs.fichierPrincipalSwitch2(exefs), path.join(exefs, "main"));
+  const fichier = path.join(tmp, "Pokopia.nup");
+  fs.writeFileSync(fichier, "package");
+  assert.equal(emulateurs.fichierPrincipalSwitch2(fichier), fichier, "un NUP reste transmis tel quel");
+});
+
 test("la recherche ignore les projets de code, les restes de Mac et les doublons", async () => {
   const d = path.join(tmp, "doublons");
   for (const sous of ["Telechargements", "Projet/.git", "Projet/tests", "Copie", "Jeu/__MACOSX"]) fs.mkdirSync(path.join(d, sous), { recursive: true });
