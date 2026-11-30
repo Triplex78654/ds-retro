@@ -252,6 +252,21 @@ test("Switch 2 : le lancement d'un dossier extrait transmet ExeFS/main à l'ému
   const fichier = path.join(tmp, "Pokopia.nup");
   fs.writeFileSync(fichier, "package");
   assert.equal(emulateurs.fichierPrincipalSwitch2(fichier), fichier, "un NUP reste transmis tel quel");
+
+  const base = path.join(tmp, "vue-switch2-base");
+  const update = path.join(tmp, "vue-switch2-update", "655360");
+  fs.mkdirSync(path.join(base, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(update, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(update, "romfs"), { recursive: true });
+  fs.writeFileSync(path.join(base, "exefs", "main"), "base");
+  fs.writeFileSync(path.join(base, "exefs", "main.npdm"), npdm());
+  fs.writeFileSync(path.join(update, "exefs", "main"), "update");
+  fs.writeFileSync(path.join(update, "exefs", "main.npdm"), npdm());
+  const vue = emulateurs.preparerVueSwitch2(base, update, 655360);
+  try {
+    assert.equal(emulateurs.fichierPrincipalSwitch2(vue.racine), path.join(vue.racine, "base", "exefs", "main"));
+    assert.equal(fs.readFileSync(path.join(vue.racine, "updates", "655360", "romfs") && path.join(update, "romfs"), "utf8"), "");
+  } finally { vue.nettoyer(); }
 });
 
 test("la recherche ignore les projets de code, les restes de Mac et les doublons", async () => {
