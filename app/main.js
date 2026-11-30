@@ -254,10 +254,12 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   const emu = c === "switch2" && ["switch2-eglantine", "switch2-eden"].includes(options && options.emulateur) ? options.emulateur : c;
   const dossier = DOSSIERS[c];
   if (!dossier || !nom || /[\\/]/.test(nom) || nom.startsWith(".")) return { ok: false, erreur: "Jeu introuvable" };
-  let chemin = path.join(dossier, nom);
+  let chemin = path.join(dossier, nom), entreeBibliotheque = null;
   if (!require("node:fs").existsSync(chemin)) {
-    const b = (bibliotheque()[c] || []).find(x => x.nom === nom);
-    if (b) chemin = b.chemin;
+    entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom) || null;
+    if (entreeBibliotheque) chemin = entreeBibliotheque.chemin;
+  } else {
+    entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom && path.resolve(x.chemin) === path.resolve(chemin)) || null;
   }
   if (!require("node:fs").existsSync(chemin)) return { ok: false, erreur: "Ce jeu n'est plus à sa place sur ton PC" };
   const f = BrowserWindow.fromWebContents(e.sender);
@@ -269,8 +271,8 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },
       // Juste avant de lancer le jeu : l'appli se met de côté, elle revient quand l'émulateur se ferme.
-      miseAJourChemin: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourChemin || null; })(),
-      miseAJourVersionCode: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourVersionCode || null; })(),
+      miseAJourChemin: entreeBibliotheque && entreeBibliotheque.miseAJourChemin || null,
+      miseAJourVersionCode: entreeBibliotheque && entreeBibliotheque.miseAJourVersionCode || null,
       etape: texte => { if (texte) envoyer(texte); else if (f && !reduite) { reduite = true; f.minimize(); } },
     });
     if (f) { f.restore(); f.focus(); }
