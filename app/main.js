@@ -48,12 +48,12 @@ function ajouterABibliotheque(trouves) {
   const b = bibliotheque(), ajoutes = {};
   for (const t of trouves) {
     const liste = b[t.console] || (b[t.console] = []);
-    if (liste.some(x => x.chemin === t.chemin)) continue;
+    const deja = liste.find(x => x.chemin === t.chemin);\n    if (deja) {\n      deja.miseAJourChemin = t.miseAJourChemin || deja.miseAJourChemin || null;\n      deja.miseAJourDossier = t.miseAJourDossier || deja.miseAJourDossier || null;\n      deja.miseAJourVersionCode = t.miseAJourVersionCode || deja.miseAJourVersionCode || null;\n      deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;\n      continue;\n    }
     // Deux jeux du même nom à deux endroits : le 2e prend « (2) ».
     let nom = t.nom, i = 2;
     const ext = t.dossier ? "" : path.extname(t.nom);
     while (liste.some(x => x.nom === nom)) nom = path.basename(t.nom, ext) + " (" + i++ + ")" + ext;
-    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier) });
+    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, identifiantProgramme: t.identifiantProgramme || null });
     ajoutes[t.console] = (ajoutes[t.console] || 0) + 1;
   }
   require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(b, null, 1));
@@ -260,7 +260,7 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },
       // Juste avant de lancer le jeu : l'appli se met de côté, elle revient quand l'émulateur se ferme.
-      etape: texte => { if (texte) envoyer(texte); else if (f && !reduite) { reduite = true; f.minimize(); } },
+      miseAJourChemin: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourChemin || null; })(),\n      miseAJourVersionCode: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourVersionCode || null; })(),\n      etape: texte => { if (texte) envoyer(texte); else if (f && !reduite) { reduite = true; f.minimize(); } },
     });
     if (f) { f.restore(); f.focus(); }
     return { ok: true, info };
