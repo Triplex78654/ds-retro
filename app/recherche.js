@@ -220,7 +220,7 @@ async function infosJeuSwitch2(d, noms) {
     const infos = await infosExeFsSwitch2(path.join(d, bas.get("exefs").name));
     if (infos) return { ...infos, role: "base", versionCode: null };
   }
-  const versions = [...noms].filter(n => n.isDirectory() && /^\\d+$/.test(n.name));
+  const versions = [...noms].filter(n => n.isDirectory() && /^\d+$/.test(n.name));
   if (versions.length !== 1) return null;
   const version = versions[0], racineVersion = path.join(d, version.name);
   let elements;
