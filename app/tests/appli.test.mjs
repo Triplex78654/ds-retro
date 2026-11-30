@@ -101,21 +101,27 @@ test("Switch 2 : Pokopia est reconnu même sans dossier nommé Switch 2", () => 
   assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Pokemon Pokopia.nsp")), "switch2");
 });
 
-test("Switch 2 : Pokopia reste reconnu avec les formats NCA/NRO/NSO", () => {
-  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nca")), "switch2");
-  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nro")), "switch2");
-  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nso")), "switch2");
+test("les fichiers internes NCA/NRO/NSO ne sont pas catalogués comme des jeux", async () => {
+  const racine = path.join(tmp, "composants-switch");
+  fs.mkdirSync(racine, { recursive: true });
+  for (const nom of ["Pokopia.nca", "Homebrew.nro", "module.nso"]) fs.writeFileSync(path.join(racine, nom), "composant");
+  const trouves = await recherche.chercher([racine], {});
+  assert.deepEqual(trouves, []);
 });
 
-test("Migration : un Pokopia déjà rangé dans Switch est déplacé vers Switch 2", () => {
+test("Migration : reclasse Pokopia et retire les composants Switch isolés sans supprimer les fichiers", () => {
   const b = {
     switch: [
       { nom: "Pokopia.xci", chemin: path.join("D:", "Téléchargements", "Pokopia.xci"), dossier: false },
       { nom: "Mario.nsp", chemin: path.join("D:", "Jeux", "Mario.nsp"), dossier: false },
+      { nom: "firmware.nca", chemin: path.join("D:", "Firmware", "firmware.nca"), dossier: false },
     ],
-    switch2: [],
+    switch2: [
+      { nom: "module.nso", chemin: path.join("D:", "Firmware", "module.nso"), dossier: false },
+      { nom: "homebrew.nro", chemin: path.join("D:", "Apps", "homebrew.nro"), dossier: false },
+    ],
   };
-  assert.equal(recherche.reclasserBibliotheque(b), 1);
+  assert.equal(recherche.reclasserBibliotheque(b), 4);
   assert.deepEqual(b.switch.map(x => x.nom), ["Mario.nsp"]);
   assert.deepEqual(b.switch2.map(x => x.nom), ["Pokopia.xci"]);
 });
