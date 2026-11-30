@@ -19,7 +19,7 @@ const PAR_EXTENSION = {
 const A_LIRE = new Set([".iso", ".chd", ".pbp", ".3ds", ".zip", ".7z"]);
 // Un .nsp / .xci ne dit pas s'il est Switch ou Switch 2 : rangé en Switch 2 quand son nom ou un de ses dossiers
 // le dit (« Switch 2 », « Switch2 », « NS2 », « NX2 »).
-const INDICE_SWITCH2 = /(^|[^a-z0-9])(switch[ _-]?2|ns2|nx2)([^a-z0-9]|$)/i;
+const INDICE_SWITCH2 = /(^|[^a-z0-9])(switch[ _-]?2|ns2|nx2|pokopia)([^a-z0-9]|$)/i;
 const versionSwitch = chemin => (INDICE_SWITCH2.test(chemin) ? "switch2" : "switch");
 // Dossiers qu'on ne fouille pas (système, programmes, caches).
 const IGNORES = /^(windows|program files( \(x86\))?|programdata|\$recycle\.bin|system volume information|appdata|node_modules|\.git|steamapps|retro-site|__macosx)$/i;
