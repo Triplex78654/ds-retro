@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths: ["app/**", "console/**", "console.js", "index.html", "emulateur/**", ".github/workflows/app.yml"]
     tags: ["app-v*"]
+  pull_request:
+    paths: ["app/**", "console/**", "console.js", "index.html", "emulateur/**", ".github/workflows/app.yml"]
   workflow_dispatch:
     inputs:
       publier:
