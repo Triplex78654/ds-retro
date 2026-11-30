@@ -367,6 +367,7 @@
     info("Fichier", j.nom + (j.dossier ? " (dossier)" : ""));
     info("Taille", R.taille(j.taille));
     info("Provenance", R.provenance(j));
+    if (j.miseAJour) info("Mise à jour détectée", j.miseAJourNom || ("Update associée · code " + (j.miseAJourVersionCode || "inconnu")));
     const derniere = R.dernierLancement(j);
     info("Dernière partie", derniere ? R.ilYA(derniere) : "jamais lancé");
     info("Lancé avec", C.externe ? emulatorNom() + " (émulateur Windows)" : C.ds ? "la console DS de Rétro" : "l'émulateur intégré à Rétro");
