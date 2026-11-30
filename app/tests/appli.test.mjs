@@ -525,10 +525,21 @@ test("Pokopia : dossier englobant Base Game + Update, associés puis lancés dan
     assert.deepEqual(liste.map(j => [j.nom, j.miseAJour]), [[path.basename(base), true]]);
   } finally { serveur.close(); }
 
-  // 3. Lancement Eden NX2 avec l'Update : la vue temporaire est retirée, les dumps restent intacts.
+  // 3. Base sans RomFS (cas réel de Pokopia) : l'exefs de l'Update est lancé directement, sans vue temporaire.
   const donnees = path.join(tmp, "lancement-pokopia");
   const emulateurs = emulateursAvecFaux(donnees);
   installerFaux(emulateurs, donnees, "switch2-eden");
+  const cible = emulateurs.cibleSwitch2("switch2-eden", base, { miseAJourChemin: version, miseAJourVersionCode: 655360 });
+  assert.equal(cible.jeu, path.join(version, "exefs", "main"));
+  assert.equal(cible.vue, null);
+  await emulateurs.lancer("switch2-eden", base, { miseAJourChemin: version, miseAJourVersionCode: 655360 });
+  assert.deepEqual(fs.readdirSync(donnees).filter(n => n.startsWith("retro-switch2-")), []);
+
+  // 4. Base avec RomFS : vue base/ + updates/<version>, retirée après la partie.
+  fs.mkdirSync(path.join(base, "romfs"), { recursive: true });
+  const cible2 = emulateurs.cibleSwitch2("switch2-eden", base, { miseAJourChemin: version, miseAJourVersionCode: 655360 });
+  assert.ok(cible2.jeu.endsWith(path.join("base", "exefs", "main")));
+  cible2.vue.nettoyer();
   await emulateurs.lancer("switch2-eden", base, { miseAJourChemin: version, miseAJourVersionCode: 655360 });
   assert.deepEqual(fs.readdirSync(donnees).filter(n => n.startsWith("retro-switch2-")), [], "vue temporaire nettoyée");
   assert.equal(fs.readFileSync(path.join(base, "exefs", "main"), "utf8"), "exe");

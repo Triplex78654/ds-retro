@@ -574,6 +574,24 @@ function fichierPrincipalSwitch2(chemin) {
 
 // Construit une vue temporaire sans copier ni modifier les dumps originaux.
 // Eden NX2 sait résoudre les layouts loose <root>/base et <root>/updates/<version>.
+// Ce qu'on donne à l'émulateur pour un jeu Switch / Switch 2 (et la vue temporaire éventuelle à retirer ensuite).
+function cibleSwitch2(c, cheminJeu, options = {}) {
+  const switch2 = c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden";
+  // Base Game sans RomFS (seulement exefs) : l'Update extraite est un jeu complet (exefs + romfs) d'une autre build ;
+  // Eden NX2 demande alors de lancer l'exefs de l'Update directement (vérifié sur Pokopia).
+  if (switch2 && options.miseAJourChemin && !aUnRomfs(cheminJeu)) return { jeu: fichierPrincipalSwitch2(options.miseAJourChemin), vue: null };
+  if (c === "switch2-eden" && options.miseAJourChemin) {
+    const vue = preparerVueSwitch2(cheminJeu, options.miseAJourChemin, options.miseAJourVersionCode);
+    return { jeu: fichierPrincipalSwitch2(vue.racine), vue };
+  }
+  return { jeu: switch2 ? fichierPrincipalSwitch2(cheminJeu) : cheminJeu, vue: null };
+}
+
+function aUnRomfs(dossier) {
+  try { return fs.statSync(dossier).isDirectory() && fs.readdirSync(dossier).some(n => n.toLowerCase() === "romfs"); }
+  catch (_) { return false; }
+}
+
 function preparerVueSwitch2(basePath, updatePath, versionCode) {
   if (!basePath || !updatePath || !fs.statSync(basePath).isDirectory() || !fs.statSync(updatePath).isDirectory())
     throw new Error("Base Game ou Update Switch 2 introuvable");
@@ -619,12 +637,7 @@ async function lancer(c, cheminJeu, options = {}) {
   const e = EMULATEURS[c];
   const exe = exeDe(c);
   if (!exe) throw new Error(e ? e.nom + " n'est pas installé" : "Console inconnue");
-  let jeu = cheminJeu, vueSwitch2 = null;
-  // Jeu Switch 2 avec son Update : Eden NX2 reçoit une vue <racine>/base + <racine>/updates/<version>.
-  if (c === "switch2-eden" && options.miseAJourChemin) {
-    vueSwitch2 = preparerVueSwitch2(cheminJeu, options.miseAJourChemin, options.miseAJourVersionCode);
-    jeu = fichierPrincipalSwitch2(vueSwitch2.racine);
-  } else if (c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden") jeu = fichierPrincipalSwitch2(cheminJeu);
+  const { jeu, vue: vueSwitch2 } = cibleSwitch2(c, cheminJeu, options);
   try {
     return await lancerPrepare(c, e, exe, jeu, cheminJeu, options);
   } finally {
@@ -673,4 +686,4 @@ async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   return code;
 }
 
-module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };

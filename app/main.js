@@ -70,6 +70,12 @@ function ajouterABibliotheque(trouves) {
     liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, miseAJourNom: t.miseAJourNom || null, identifiantProgramme: t.identifiantProgramme || null });
     ajoutes[t.console] = (ajoutes[t.console] || 0) + 1;
   }
+  // Une Update associée à son jeu n'est plus un jeu à part (ex. l'ancienne entrée « 655360 »).
+  if (Array.isArray(b.switch2)) {
+    const sous = (x, d) => (path.resolve(x).toLowerCase() + path.sep).startsWith(path.resolve(d).toLowerCase() + path.sep);
+    const updates = b.switch2.flatMap(x => [x.miseAJourDossier, x.miseAJourChemin]).filter(Boolean);
+    b.switch2 = b.switch2.filter(x => !updates.some(d => sous(x.chemin, d)));
+  }
   require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(b, null, 1));
   return ajoutes;
 }
@@ -79,7 +85,10 @@ function ajouterABibliotheque(trouves) {
 async function explorerDossierSwitch2() {
   try {
     const trouves = await require("./recherche").chercher([DOSSIERS.switch2], {});
-    const jeux = trouves.filter(t => t.console === "switch2" && t.dossier);
+    // Un jeu déjà présent ailleurs (même nom, chemin existant, ex. dans Téléchargements) n'est pas ajouté en double.
+    const fs = require("node:fs");
+    const connus = (bibliotheque().switch2 || []).filter(x => fs.existsSync(x.chemin)).map(x => x.nom);
+    const jeux = trouves.filter(t => t.console === "switch2" && t.dossier && !connus.includes(t.nom));
     if (jeux.length) ajouterABibliotheque(jeux);
   } catch (e) { /* dossier illisible : la recherche complète prendra le relais */ }
 }
@@ -278,7 +287,7 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
     entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom && path.resolve(x.chemin) === path.resolve(chemin)) || null;
   }
   if (!require("node:fs").existsSync(chemin)) return { ok: false, erreur: "Ce jeu n'est plus à sa place sur ton PC" };
-  // Base Game + Update Switch 2 : seul Eden NX2 sait appliquer l'Update extraite, on le prend d'office.
+  // Base Game + Update Switch 2 : Eden NX2 sait appliquer l'Update extraite (ou la lancer seule), on le prend d'office.
   let emuChoisi = emu;
   if (c === "switch2" && entreeBibliotheque && entreeBibliotheque.miseAJourChemin) emuChoisi = "switch2-eden";
   const f = BrowserWindow.fromWebContents(e.sender);
