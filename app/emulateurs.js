@@ -95,7 +95,7 @@ const EMULATEURS = {
   },
   // PS5 : KytyPS5. Rétro lance directement le moteur avec --game (dossier eboot.bin ou archive ZArchive .zar).
   ps5: {
-    nom: "KytyPS5", source: () => depuisGithub("KytyPS5/KytyPS5", /^KytyPS5-.*-Windows-x64\\.zip$/i),
+    nom: "KytyPS5", source: () => depuisGithub("KytyPS5/KytyPS5", /^KytyPS5-.*-Windows-x64\.zip$/i),
     exe: "kyty_emulator.exe",
     args: jeu => ["--game", jeu],
     portable: () => {},
