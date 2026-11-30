@@ -17,6 +17,17 @@ const eden = require(path.join(racine, "eden.js"));
 const pcsx2 = require(path.join(racine, "pcsx2.js"));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "retro-tests-"));
 
+// NPDM minimal de test : META + ACI0 + program_id à ACI0 + 0x10.
+function npdm(programId = "0100A3A01EE4C000") {
+  const b = Buffer.alloc(0xa0);
+  b.write("META", 0, "ascii");
+  b.writeUInt32LE(0x80, 0x70);
+  b.writeUInt32LE(0x20, 0x74);
+  b.write("ACI0", 0x80, "ascii");
+  b.writeBigUInt64LE(BigInt("0x" + programId), 0x90);
+  return b;
+}
+
 // ---------- Faux fichiers de jeux ----------
 // Image ISO 9660 minimale : descripteur au secteur 16, dossier racine au secteur 18, fichiers ensuite.
 function iso(fichiers) {
@@ -133,7 +144,7 @@ test("Switch 2 : un dossier extrait avec ExeFS/main et main.npdm est catalogué 
   const exefs = path.join(jeu, "exefs");
   fs.mkdirSync(exefs, { recursive: true });
   fs.writeFileSync(path.join(exefs, "main"), "executable");
-  fs.writeFileSync(path.join(exefs, "main.npdm"), "metadata");
+  fs.writeFileSync(path.join(exefs, "main.npdm"), npdm());
 
   const trouves = await recherche.chercher([racine], {});
   assert.equal(trouves.length, 1);
@@ -142,6 +153,31 @@ test("Switch 2 : un dossier extrait avec ExeFS/main et main.npdm est catalogué 
     { console: "switch2", nom: "Jeu extrait", dossier: true }
   );
   assert.equal(trouves[0].chemin, jeu);
+});
+
+test("Switch 2 : Base Game et Update extraits sont associés par identifiant NPDM", async () => {
+  const racine = path.join(tmp, "pokopia-base-update");
+  const base = path.join(racine, "Pokopia BASE GAME");
+  const update = path.join(racine, "Pokopia Update 1.0.1");
+  const exefsBase = path.join(base, "exefs");
+  const version = path.join(update, "655360");
+  const exefsUpdate = path.join(version, "exefs");
+  fs.mkdirSync(exefsBase, { recursive: true });
+  fs.mkdirSync(path.join(exefsUpdate), { recursive: true });
+  fs.mkdirSync(path.join(version, "romfs"), { recursive: true });
+  fs.writeFileSync(path.join(exefsBase, "main"), "base executable");
+  fs.writeFileSync(path.join(exefsBase, "main.npdm"), npdm("0100A3A01EE4C000"));
+  fs.writeFileSync(path.join(exefsUpdate, "main"), "update executable");
+  fs.writeFileSync(path.join(exefsUpdate, "main.npdm"), npdm("0100A3A01EE4C000"));
+
+  const trouves = await recherche.chercher([racine], {});
+  assert.equal(trouves.length, 1, "l'Update ne doit pas apparaître comme un second jeu");
+  assert.equal(trouves[0].chemin, base);
+  assert.equal(trouves[0].miseAJourChemin, version);
+  assert.equal(trouves[0].miseAJourDossier, update);
+  assert.equal(trouves[0].miseAJourVersionCode, 655360);
+  assert.equal(trouves[0].miseAJourNom, "Pokopia Update 1.0.1");
+  assert.equal(trouves[0].identifiantProgramme, "0100a3a01ee4c000");
 });
 
 test("Switch 2 : un dossier sans signature ExeFS complète n'est pas catalogué", async () => {
@@ -216,6 +252,21 @@ test("Switch 2 : le lancement d'un dossier extrait transmet ExeFS/main à l'ému
   const fichier = path.join(tmp, "Pokopia.nup");
   fs.writeFileSync(fichier, "package");
   assert.equal(emulateurs.fichierPrincipalSwitch2(fichier), fichier, "un NUP reste transmis tel quel");
+
+  const base = path.join(tmp, "vue-switch2-base");
+  const update = path.join(tmp, "vue-switch2-update", "655360");
+  fs.mkdirSync(path.join(base, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(update, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(update, "romfs"), { recursive: true });
+  fs.writeFileSync(path.join(base, "exefs", "main"), "base");
+  fs.writeFileSync(path.join(base, "exefs", "main.npdm"), npdm());
+  fs.writeFileSync(path.join(update, "exefs", "main"), "update");
+  fs.writeFileSync(path.join(update, "exefs", "main.npdm"), npdm());
+  const vue = emulateurs.preparerVueSwitch2(base, update, 655360);
+  try {
+    assert.equal(emulateurs.fichierPrincipalSwitch2(vue.racine), path.join(vue.racine, "base", "exefs", "main"));
+    assert.equal(fs.statSync(path.join(vue.racine, "updates", "655360", "romfs")).isDirectory(), true);
+  } finally { vue.nettoyer(); }
 });
 
 test("la recherche ignore les projets de code, les restes de Mac et les doublons", async () => {
