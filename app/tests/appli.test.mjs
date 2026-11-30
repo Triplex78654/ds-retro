@@ -265,7 +265,7 @@ test("Switch 2 : le lancement d'un dossier extrait transmet ExeFS/main à l'ému
   const vue = emulateurs.preparerVueSwitch2(base, update, 655360);
   try {
     assert.equal(emulateurs.fichierPrincipalSwitch2(vue.racine), path.join(vue.racine, "base", "exefs", "main"));
-    assert.equal(fs.readFileSync(path.join(vue.racine, "updates", "655360", "romfs") && path.join(update, "romfs"), "utf8"), "");
+    assert.equal(fs.statSync(path.join(vue.racine, "updates", "655360", "romfs")).isDirectory(), true);
   } finally { vue.nettoyer(); }
 });
 
