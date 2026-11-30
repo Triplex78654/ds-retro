@@ -59,7 +59,7 @@ function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }
             try {
               const chemin = path.join(racineJeux, f.name), st = fs.statSync(chemin);
               const associe = entrees.find(b => path.resolve(b.chemin).toLowerCase() === path.resolve(chemin).toLowerCase());
-              const meta = associe ? { miseAJour: Boolean(associe.miseAJourChemin), miseAJourVersionCode: associe.miseAJourVersionCode || null } : {};
+              const meta = associe ? { miseAJour: Boolean(associe.miseAJourChemin), miseAJourVersionCode: associe.miseAJourVersionCode || null, miseAJourNom: associe.miseAJourNom || null } : {};
               return f.isDirectory() ? { nom: f.name, taille: 0, maj: st.mtimeMs, dossier: true, ...meta } : { nom: f.name, taille: st.size, maj: st.mtimeMs, ...meta };
             } catch (x) { return null; }
           }).filter(Boolean);
@@ -69,7 +69,7 @@ function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }
             try {
               const st = fs.statSync(b.chemin);
               fichiers.push(b.dossier
-                ? { nom: b.nom, taille: 0, maj: st.mtimeMs, dossier: true, trouve: true, miseAJour: Boolean(b.miseAJourChemin), miseAJourVersionCode: b.miseAJourVersionCode || null }
+                ? { nom: b.nom, taille: 0, maj: st.mtimeMs, dossier: true, trouve: true, miseAJour: Boolean(b.miseAJourChemin), miseAJourVersionCode: b.miseAJourVersionCode || null, miseAJourNom: b.miseAJourNom || null }
                 : { nom: b.nom, taille: st.size, maj: st.mtimeMs, trouve: true, miseAJour: Boolean(b.miseAJourChemin), miseAJourVersionCode: b.miseAJourVersionCode || null });
               noms.add(b.nom);
             } catch (x) { /* fichier déplacé ou supprimé */ }
