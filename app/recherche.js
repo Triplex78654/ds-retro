@@ -178,6 +178,23 @@ async function estJeuPs4(d, noms) {
   return existe(path.join(d, bas.get("sce_sys"), "param.sfo"));
 }
 
+// Un jeu Switch 2 extrait : ExeFS/main + ExeFS/main.npdm.
+// On conserve le dossier complet comme entrée de bibliothèque ; on ne prétend pas
+// convertir ou fusionner les mises à jour dans le jeu de base.
+async function estJeuSwitch2(d, noms) {
+  const bas = new Map([...noms].map(n => [n.name.toLowerCase(), n]));
+  if (!bas.has("exefs")) return false;
+  const exefs = path.join(d, bas.get("exefs").name);
+  let fichiers;
+  try { fichiers = await fsp.readdir(exefs, { withFileTypes: true }); }
+  catch (_) { return false; }
+  const dedans = new Map(fichiers.map(n => [n.name.toLowerCase(), n]));
+  return Boolean(
+    dedans.has("main") && dedans.get("main").isFile() &&
+    dedans.has("main.npdm") && dedans.get("main.npdm").isFile()
+  );
+}
+
 // limites : au plus `dureeMax` ms et `dossiersMax` dossiers par recherche (gros disques, lecteurs lents).
 async function chercher(racines, { sept, progression = () => {}, exclure = [], dureeMax = 4 * 60 * 1000, dossiersMax = 200000 } = {}) {
   const trouves = [];
@@ -200,6 +217,11 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
     if (profondeur > 0 && await estJeuPs4(dossier, new Set(liste.map(e => e.name)))) {
       // CUSA…-patch = mise à jour d'un jeu (shadPS4 la prend à côté du jeu), pas un jeu à part. « -app » vient de ftpdump.
       if (!/-patch$/i.test(path.basename(dossier))) trouves.push({ console: "ps4", chemin: dossier, nom: path.basename(dossier).replace(/-app$/i, ""), dossier: true });
+      return;
+    }
+    // Un dossier ExeFS complet est catalogué comme un seul jeu Switch 2.
+    if (profondeur > 0 && await estJeuSwitch2(dossier, liste)) {
+      trouves.push({ console: "switch2", chemin: dossier, nom: path.basename(dossier), dossier: true });
       return;
     }
     for (const e of liste) {
@@ -249,4 +271,4 @@ function sansDoublons(trouves) {
   return [...garde.values()];
 }
 
-module.exports = { chercher, consoleDe, sansDoublons, versionSwitch };
+module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, estJeuSwitch2 };
