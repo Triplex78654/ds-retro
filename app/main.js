@@ -157,8 +157,7 @@ function disquesLocaux() {
     const ps = "[System.IO.DriveInfo]::GetDrives() | Where-Object { ($_.DriveType -eq 'Fixed' -or $_.DriveType -eq 'Removable') -and $_.IsReady } | ForEach-Object { $_.Name }";
     require("node:child_process").execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeout: 8000, windowsHide: true }, (err, sortie) => {
       if (err) return ok([]);
-      ok(String(sortie).split(/\r?
-/).map(l => l.trim()).filter(l => /^[D-Z]:\\$/i.test(l)));
+      ok(String(sortie).split(/\r?\n/).map(l => l.trim()).filter(l => /^[D-Z]:\\$/i.test(l)));
     });
   });
 }
