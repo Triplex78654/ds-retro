@@ -559,13 +559,42 @@ function fichierPrincipalSwitch2(chemin) {
   try {
     if (!fs.statSync(chemin).isDirectory()) return chemin;
     const noms = new Map(fs.readdirSync(chemin, { withFileTypes: true }).map(e => [e.name.toLowerCase(), e.name]));
-    const exefsNom = noms.get("exefs");
-    const exefs = exefsNom ? path.join(chemin, exefsNom) : chemin;
+    // Vue de lancement composée : <racine>/base/exefs/main + <racine>/updates/<version>/...
+    const baseNom = noms.get("base");
+    const paquet = baseNom ? path.join(chemin, baseNom) : chemin;
+    const nomsPaquet = new Map(fs.readdirSync(paquet, { withFileTypes: true }).map(e => [e.name.toLowerCase(), e.name]));
+    const exefsNom = nomsPaquet.get("exefs");
+    const exefs = exefsNom ? path.join(paquet, exefsNom) : paquet;
     const fichiers = new Map(fs.readdirSync(exefs, { withFileTypes: true }).map(e => [e.name.toLowerCase(), e]));
     const main = fichiers.get("main"), npdm = fichiers.get("main.npdm");
     if (main && main.isFile() && npdm && npdm.isFile()) return path.join(exefs, main.name);
   } catch (e) { /* L'émulateur donnera son erreur habituelle si le dossier est incomplet. */ }
   return chemin;
+}
+
+// Construit une vue temporaire sans copier ni modifier les dumps originaux.
+// Eden NX2 sait résoudre les layouts loose <root>/base et <root>/updates/<version>.
+function preparerVueSwitch2(basePath, updatePath, versionCode) {
+  if (!basePath || !updatePath || !fs.statSync(basePath).isDirectory() || !fs.statSync(updatePath).isDirectory())
+    throw new Error("Base Game ou Update Switch 2 introuvable");
+  const baseMain = path.join(basePath, "exefs", "main");
+  const updateMain = path.join(updatePath, "exefs", "main");
+  if (!fs.existsSync(baseMain) || !fs.existsSync(path.join(basePath, "exefs", "main.npdm")) ||
+      !fs.existsSync(updateMain) || !fs.existsSync(path.join(updatePath, "exefs", "main.npdm")) ||
+      !fs.existsSync(path.join(updatePath, "romfs")))
+    throw new Error("La structure Base Game / Update Switch 2 est incomplète");
+  const racine = fs.mkdtempSync(path.join(app.getPath("temp"), "retro-switch2-"));
+  try {
+    fs.mkdirSync(path.join(racine, "updates"), { recursive: true });
+    const type = process.platform === "win32" ? "junction" : "dir";
+    fs.symlinkSync(basePath, path.join(racine, "base"), type);
+    const version = /^\\d+$/.test(String(versionCode || "")) ? String(versionCode) : path.basename(updatePath);
+    fs.symlinkSync(updatePath, path.join(racine, "updates", version), type);
+    return { racine, nettoyer: () => fs.rmSync(racine, { recursive: true, force: true }) };
+  } catch (e) {
+    fs.rmSync(racine, { recursive: true, force: true });
+    throw e;
+  }
 }
 
 // Lance le jeu ; renvoie une promesse résolue quand l'émulateur se ferme.
@@ -609,7 +638,9 @@ async function lancer(c, cheminJeu, options = {}) {
   }
   if (options.etape) options.etape(null);
   const debut = Date.now();
-  const code = await executer(exe, e.args(jeu));
+  let code;
+  try { code = await executer(exe, e.args(jeu)); }
+  finally { if (vueSwitch2) vueSwitch2.nettoyer(); }
   if (edenLike(c)) { try { if (require("./eden").retenirManette(path.dirname(exe)) && info) info = "Ta manette est retenue : elle marchera directement aux prochaines parties."; } catch (x) {} }
   if (options.info && info) options.info(info);
   // Version rapide (PGO) sur un processeur trop ancien (instruction inconnue) : on passe à la version pour tous les PC.
@@ -622,4 +653,4 @@ async function lancer(c, cheminJeu, options = {}) {
   return code;
 }
 
-module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
