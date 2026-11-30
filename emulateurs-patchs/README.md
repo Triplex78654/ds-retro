@@ -15,5 +15,5 @@ ou toute seule quand un patch change. Le résultat est publié dans une version 
 |---|---|
 | 0001-nso-refuser-un-segment-illisible | Un jeu dont le programme ne se décompresse pas (dump abîmé) s'arrêtait sur « Starting game… » à l'infini. Il s'arrête maintenant avec l'erreur « Failed to load ROM » et une ligne claire dans le journal, comme Lichii et Eden NX2. |
 
-Pour suivre une version plus récente d'Églantine : change le commit dans `SOURCE`, puis relance la compilation.
+Pour suivre une version plus récente d’Églantine : mets dans `SOURCE` le commit d’une de leurs versions quotidiennes (tags `daily-…`, qui compilent à coup sûr), puis relance la compilation.
 Si un patch ne s'applique plus, la compilation s'arrête tout de suite en le disant.
