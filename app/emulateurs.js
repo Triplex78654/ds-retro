@@ -588,7 +588,7 @@ function preparerVueSwitch2(basePath, updatePath, versionCode) {
     fs.mkdirSync(path.join(racine, "updates"), { recursive: true });
     const type = process.platform === "win32" ? "junction" : "dir";
     fs.symlinkSync(basePath, path.join(racine, "base"), type);
-    const version = /^\\d+$/.test(String(versionCode || "")) ? String(versionCode) : path.basename(updatePath);
+    const version = /^\d+$/.test(String(versionCode || "")) ? String(versionCode) : path.basename(updatePath);
     fs.symlinkSync(updatePath, path.join(racine, "updates", version), type);
     return { racine, nettoyer: () => fs.rmSync(racine, { recursive: true, force: true }) };
   } catch (e) {
