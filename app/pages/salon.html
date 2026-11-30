@@ -367,6 +367,7 @@
     info("Fichier", j.nom + (j.dossier ? " (dossier)" : ""));
     info("Taille", R.taille(j.taille));
     info("Provenance", R.provenance(j));
+    if (j.miseAJour) info("Mise à jour détectée", (j.miseAJourNom || "Update associée") + (emulatorId() === "switch2-eden" ? " · préparée pour Eden NX2" : " · sélectionne Eden NX2 pour l’appliquer"));
     if (j.miseAJour) info("Mise à jour détectée", j.miseAJourNom || ("Update associée · code " + (j.miseAJourVersionCode || "inconnu")));
     const derniere = R.dernierLancement(j);
     info("Dernière partie", derniere ? R.ilYA(derniere) : "jamais lancé");
@@ -631,7 +632,7 @@
     }
     occupe = true;
     R.noterLancement(jeu);
-    $("etat-emulateur").textContent = nomLisible(jeu.nom) + " est lancé dans " + emulatorNom() + ". Ferme " + emulatorNom() + " pour revenir ici.";
+    $("etat-emulateur").textContent = nomLisible(jeu.nom) + " est lancé dans " + emulatorNom() + ". " + (jeu.miseAJour && emulatorId() !== "switch2-eden" ? "Update détectée : elle sera appliquée automatiquement avec Eden NX2." : "") + " Ferme " + emulatorNom() + " pour revenir ici.";
     const arret = retroApp.surProgression(p => { $("etat-emulateur").textContent = p.texte; });
     // Lettres réelles du clavier (AZERTY, QWERTZ…) pour que les émulateurs mettent les touches à la bonne place.
     let disposition = {};
