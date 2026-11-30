@@ -45,7 +45,17 @@ function retenirManette(dir) {
   fs.writeFileSync(fichierManette(dir), JSON.stringify(garde, null, 1));
   return true;
 }
-const manetteConnue = dir => fs.existsSync(fichierManette(dir));
+// Famille Eden (Switch et Switch 2) : une manette réglée dans l'un sert aux autres tant qu'ils n'ont pas la leur.
+const FAMILLE = ["switch", "switch2", "switch2-eden", "switch2-eglantine"];
+function manetteDeLaFamille(dir) {
+  if (fs.existsSync(fichierManette(dir))) return fichierManette(dir);
+  for (const autre of FAMILLE) {
+    const f = fichierManette(path.join(path.dirname(dir), autre));
+    if (path.resolve(path.join(path.dirname(dir), autre)) !== path.resolve(dir) && fs.existsSync(f)) return f;
+  }
+  return null;
+}
+const manetteConnue = dir => Boolean(manetteDeLaFamille(dir));
 
 function reglerCommandes(dir, avecManette) {
   retenirManette(dir);
@@ -55,7 +65,8 @@ function reglerCommandes(dir, avecManette) {
   const c = section(sections, "Controls");
   const ecrire = (k, v) => { c.ecrire(k, v); c.ecrire(k + "\\default", "false"); };
   let manette = null;
-  if (avecManette && manetteConnue(dir)) { try { manette = JSON.parse(fs.readFileSync(fichierManette(dir), "utf8")); } catch (e) {} }
+  const source = avecManette ? manetteDeLaFamille(dir) : null;
+  if (source) { try { manette = JSON.parse(fs.readFileSync(source, "utf8")); } catch (e) {} }
   if (manette) {
     for (const [k, v] of Object.entries(manette)) ecrire(k, v);
     ecrire("mouse_panning", "false");

@@ -545,3 +545,16 @@ test("Pokopia : dossier englobant Base Game + Update, associés puis lancés dan
   assert.equal(fs.readFileSync(path.join(base, "exefs", "main"), "utf8"), "exe");
   assert.equal(fs.readFileSync(path.join(version, "romfs", "donnees.bin"), "utf8"), "romfs");
 });
+
+test("Eden : la manette réglée dans un émulateur Switch sert aux autres de la famille", () => {
+  const racineEmus = path.join(tmp, "famille-eden");
+  const sw1 = path.join(racineEmus, "switch"), sw2 = path.join(racineEmus, "switch2-eden");
+  fs.mkdirSync(path.join(sw1, "user", "config"), { recursive: true });
+  const manette = { player_0_button_a: "engine:sdl,port:0,guid:030000005e040000ff02000000007801,button:0", player_0_connected: "true" };
+  fs.writeFileSync(path.join(sw1, "user", "config", "retro-manette.json"), JSON.stringify(manette));
+  const r = eden.reglerCommandes(sw2, true);
+  assert.equal(r.manette, true);
+  assert.match(fs.readFileSync(path.join(sw2, "user", "config", "qt-config.ini"), "utf8"), /player_0_button_a=.*engine:sdl/);
+  // Sans manette branchée : profil clavier/souris, comme avant.
+  assert.equal(eden.reglerCommandes(sw2, false).manette, false);
+});
