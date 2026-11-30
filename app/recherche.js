@@ -188,19 +188,41 @@ async function estJeuPs5(d, noms) {
 }
 
 // Un jeu Switch 2 extrait : ExeFS/main + ExeFS/main.npdm.
-// On conserve le dossier complet comme entrée de bibliothèque ; on ne prétend pas
-// convertir ou fusionner les mises à jour dans le jeu de base.
-async function estJeuSwitch2(d, noms) {
-  const bas = new Map([...noms].map(n => [n.name.toLowerCase(), n]));
-  if (!bas.has("exefs")) return false;
-  const exefs = path.join(d, bas.get("exefs").name);
+// Certains dumps d'Update placent ExeFS et RomFS sous un dossier numérique
+// (par ex. 655360/) au lieu de les mettre à la racine de l'archive extraite.
+// On catalogue alors le dossier Update parent, pas le sous-dossier numérique.
+// On conserve les composants séparés : cette détection ne fusionne jamais
+// l'Update avec le Base Game et ne prétend pas vérifier leur compatibilité.
+async function contientExeFsSwitch2(d) {
   let fichiers;
-  try { fichiers = await fsp.readdir(exefs, { withFileTypes: true }); }
+  try { fichiers = await fsp.readdir(path.join(d, "exefs"), { withFileTypes: true }); }
   catch (_) { return false; }
   const dedans = new Map(fichiers.map(n => [n.name.toLowerCase(), n]));
   return Boolean(
     dedans.has("main") && dedans.get("main").isFile() &&
     dedans.has("main.npdm") && dedans.get("main.npdm").isFile()
+  );
+}
+async function estJeuSwitch2(d, noms) {
+  const bas = new Map([...noms].map(n => [n.name.toLowerCase(), n]));
+  if (bas.has("exefs") && await contientExeFsSwitch2(d)) return true;
+
+  // Structure d'Update extraite : <dossier Update>/<ID numérique>/{exefs,romfs}.
+  // Le nom numérique seul (655360, etc.) n'est pas un nom de jeu exploitable.
+  const sousDossiersNumeriques = [...noms].filter(n =>
+    n.isDirectory() && /^\\d+$/.test(n.name)
+  );
+  if (sousDossiersNumeriques.length !== 1) return false;
+  const contenu = sousDossiersNumeriques[0];
+  const racineVersion = path.join(d, contenu.name);
+  let elements;
+  try { elements = await fsp.readdir(racineVersion, { withFileTypes: true }); }
+  catch (_) { return false; }
+  const nomsVersion = new Map(elements.map(n => [n.name.toLowerCase(), n]));
+  return Boolean(
+    nomsVersion.has("romfs") && nomsVersion.get("romfs").isDirectory() &&
+    nomsVersion.has("exefs") && nomsVersion.get("exefs").isDirectory() &&
+    await contientExeFsSwitch2(racineVersion)
   );
 }
 
