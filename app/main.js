@@ -34,7 +34,14 @@ let DOSSIERS = {};
 const fichierBibliotheque = () => path.join(app.getPath("userData"), "bibliotheque.json");
 let BIBLIOTHEQUE = null;
 function bibliotheque() {
-  if (!BIBLIOTHEQUE) { try { BIBLIOTHEQUE = JSON.parse(require("node:fs").readFileSync(fichierBibliotheque(), "utf8")); } catch (e) { BIBLIOTHEQUE = {}; } }
+  if (!BIBLIOTHEQUE) {
+    try { BIBLIOTHEQUE = JSON.parse(require("node:fs").readFileSync(fichierBibliotheque(), "utf8")); }
+    catch (e) { BIBLIOTHEQUE = {}; }
+    // Migration automatique des jeux Switch 2 mal classés par les anciennes versions.
+    if (require("./recherche").reclasserBibliotheque(BIBLIOTHEQUE)) {
+      require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(BIBLIOTHEQUE, null, 1));
+    }
+  }
   return BIBLIOTHEQUE;
 }
 function ajouterABibliotheque(trouves) {
