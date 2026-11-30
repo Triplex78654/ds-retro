@@ -93,6 +93,13 @@ const EMULATEURS = {
       polices: { titre: "Polices PS4", obligatoire: false, aide: "Les dossiers font (dans /preinst/common) et font2 (dans /system/common) de ta PS4. Choisis l'un, l'autre, ou un dossier qui contient les deux. Certains jeux en ont besoin pour afficher leur texte.", filtres: [], dossierPossible: true, dossierSeul: true },
     },
   },
+  // PS5 : KytyPS5. Rétro lance directement le moteur avec --game (dossier eboot.bin ou archive ZArchive .zar).
+  ps5: {
+    nom: "KytyPS5", source: () => depuisGithub("KytyPS5/KytyPS5", /^KytyPS5-.*-Windows-x64\\.zip$/i),
+    exe: "kyty_emulator.exe",
+    args: jeu => ["--game", jeu],
+    portable: () => {},
+  },
   // Xbox d'origine : xemu. Un xemu.toml à côté de l'exe = mode portable ; Rétro y écrit le chemin des fichiers système.
   xbox: {
     nom: "xemu", source: () => depuisGithub("xemu-project/xemu", /^xemu-[\d.]+-windows-x86_64\.zip$/i), exe: "xemu.exe",
