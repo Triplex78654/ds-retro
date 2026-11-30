@@ -187,45 +187,76 @@ async function estJeuPs5(d, noms) {
   return existe(path.join(d, bas.get("sce_sys"), "param.json"));
 }
 
-// Un jeu Switch 2 extrait : ExeFS/main + ExeFS/main.npdm.
-// Certains dumps d'Update placent ExeFS et RomFS sous un dossier numérique
-// (par ex. 655360/) au lieu de les mettre à la racine de l'archive extraite.
-// On catalogue alors le dossier Update parent, pas le sous-dossier numérique.
-// On conserve les composants séparés : cette détection ne fusionne jamais
-// l'Update avec le Base Game et ne prétend pas vérifier leur compatibilité.
-async function contientExeFsSwitch2(d) {
-  let fichiers;
-  try { fichiers = await fsp.readdir(path.join(d, "exefs"), { withFileTypes: true }); }
-  catch (_) { return false; }
-  const dedans = new Map(fichiers.map(n => [n.name.toLowerCase(), n]));
-  return Boolean(
-    dedans.has("main") && dedans.get("main").isFile() &&
-    dedans.has("main.npdm") && dedans.get("main.npdm").isFile()
-  );
+// Lit l'identifiant de programme dans le META/ACI0 de main.npdm (format NPDM).
+// ACI0 offset/size sont dans META à 0x70 ; program_id est à ACI0 + 0x10.
+async function lireIdentifiantProgramme(npdm) {
+  try {
+    const b = await fsp.readFile(npdm);
+    if (b.length < 0x80 || b.toString("ascii", 0, 4) !== "META") return null;
+    const aciOffset = b.readUInt32LE(0x70), aciSize = b.readUInt32LE(0x74);
+    if (aciOffset < 0x80 || aciSize < 0x18 || aciOffset + aciSize > b.length) return null;
+    if (b.toString("ascii", aciOffset, aciOffset + 4) !== "ACI0") return null;
+    return b.readBigUInt64LE(aciOffset + 0x10).toString(16).padStart(16, "0");
+  } catch (_) { return null; }
 }
-async function estJeuSwitch2(d, noms) {
-  const bas = new Map([...noms].map(n => [n.name.toLowerCase(), n]));
-  if (bas.has("exefs") && await contientExeFsSwitch2(d)) return true;
 
-  // Structure d'Update extraite : <dossier Update>/<ID numérique>/{exefs,romfs}.
-  // Le nom numérique seul (655360, etc.) n'est pas un nom de jeu exploitable.
-  const sousDossiersNumeriques = [...noms].filter(n =>
-    n.isDirectory() && /^\\d+$/.test(n.name)
-  );
-  if (sousDossiersNumeriques.length !== 1) return false;
-  const contenu = sousDossiersNumeriques[0];
-  const racineVersion = path.join(d, contenu.name);
+// ExeFS Switch 2 valide : main + main.npdm. Le NPDM donne l'identifiant stable
+// permettant d'associer le Base Game et son Update sans se fier à leurs noms.
+async function infosExeFsSwitch2(exefs) {
+  let fichiers;
+  try { fichiers = await fsp.readdir(exefs, { withFileTypes: true }); }
+  catch (_) { return null; }
+  const dedans = new Map(fichiers.map(n => [n.name.toLowerCase(), n]));
+  if (!dedans.has("main") || !dedans.get("main").isFile() ||
+      !dedans.has("main.npdm") || !dedans.get("main.npdm").isFile()) return null;
+  const identifiant = await lireIdentifiantProgramme(path.join(exefs, dedans.get("main.npdm").name));
+  return identifiant ? { identifiantProgramme: identifiant } : null;
+}
+
+// Jeu Switch 2 extrait. Les Updates Nintendo sont parfois sous <racine>/<version>/{exefs,romfs}.
+async function infosJeuSwitch2(d, noms) {
+  const bas = new Map([...noms].map(n => [n.name.toLowerCase(), n]));
+  if (bas.has("exefs") && bas.get("exefs").isDirectory()) {
+    const infos = await infosExeFsSwitch2(path.join(d, bas.get("exefs").name));
+    if (infos) return { ...infos, role: "base", versionCode: null };
+  }
+  const versions = [...noms].filter(n => n.isDirectory() && /^\d+$/.test(n.name));
+  if (versions.length !== 1) return null;
+  const version = versions[0], racineVersion = path.join(d, version.name);
   let elements;
   try { elements = await fsp.readdir(racineVersion, { withFileTypes: true }); }
-  catch (_) { return false; }
-  const nomsVersion = new Map(elements.map(n => [n.name.toLowerCase(), n]));
-  return Boolean(
-    nomsVersion.has("romfs") && nomsVersion.get("romfs").isDirectory() &&
-    nomsVersion.has("exefs") && nomsVersion.get("exefs").isDirectory() &&
-    await contientExeFsSwitch2(racineVersion)
-  );
+  catch (_) { return null; }
+  const contenu = new Map(elements.map(n => [n.name.toLowerCase(), n]));
+  if (!contenu.has("romfs") || !contenu.get("romfs").isDirectory() ||
+      !contenu.has("exefs") || !contenu.get("exefs").isDirectory()) return null;
+  const infos = await infosExeFsSwitch2(path.join(racineVersion, contenu.get("exefs").name));
+  return infos ? { ...infos, role: "update", versionCode: Number(version.name), dossierVersion: racineVersion } : null;
 }
 
+// Associe seulement quand l'identifiant NPDM donne une correspondance non ambiguë.
+// Les Updates orphelins ou les groupes avec plusieurs bases restent indépendants : aucune association au hasard.
+function associerMisesAJour(trouves) {
+  const groupes = new Map();
+  for (const jeu of trouves) {
+    if (jeu.console !== "switch2" || !jeu.identifiantProgramme) continue;
+    const g = groupes.get(jeu.identifiantProgramme) || { bases: [], updates: [] };
+    (jeu.role === "update" ? g.updates : g.bases).push(jeu);
+    groupes.set(jeu.identifiantProgramme, g);
+  }
+  const retires = new Set(), associes = [];
+  for (const g of groupes.values()) {
+    if (g.bases.length !== 1 || !g.updates.length) continue;
+    const base = g.bases[0];
+    const updates = [...g.updates].sort((a, b) => (b.versionCode || 0) - (a.versionCode || 0));
+    const meilleure = updates[0];
+    base.miseAJourChemin = meilleure.dossierVersion || meilleure.chemin;\n    base.miseAJourDossier = meilleure.chemin;\n    base.miseAJourNom = path.basename(meilleure.chemin);
+    base.miseAJourVersionCode = meilleure.versionCode || null;
+    base.miseAJourDisponibles = updates.map(u => ({ chemin: u.dossierVersion || u.chemin, versionCode: u.versionCode || null }));
+    for (const u of updates) retires.add(u);
+    associes.push(base);
+  }
+  return trouves.filter(t => !retires.has(t));
+}
 // limites : au plus `dureeMax` ms et `dossiersMax` dossiers par recherche (gros disques, lecteurs lents).
 async function chercher(racines, { sept, progression = () => {}, exclure = [], dureeMax = 4 * 60 * 1000, dossiersMax = 200000 } = {}) {
   const trouves = [];
@@ -254,10 +285,13 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
       trouves.push({ console: "ps5", chemin: dossier, nom: path.basename(dossier), dossier: true });
       return;
     }
-    // Un dossier ExeFS complet est catalogué comme un seul jeu Switch 2.
-    if (profondeur > 0 && await estJeuSwitch2(dossier, liste)) {
-      trouves.push({ console: "switch2", chemin: dossier, nom: path.basename(dossier), dossier: true });
-      return;
+    // Base Game ou Update Switch 2 extrait : on conserve les métadonnées NPDM pour les associer après la recherche.
+    if (profondeur > 0) {
+      const infos = await infosJeuSwitch2(dossier, liste);
+      if (infos) {
+        trouves.push({ console: "switch2", chemin: dossier, nom: path.basename(dossier), dossier: true, ...infos });
+        return;
+      }
     }
     for (const e of liste) {
       if (stop()) return;
@@ -278,7 +312,7 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
     }
   }
   for (const r of racines) await fouiller(r, 0);
-  const uniques = sansDoublons(trouves);
+  const uniques = associerMisesAJour(sansDoublons(trouves));
   uniques.complet = !stop(); // false : recherche coupée (durée ou nombre de dossiers), tout n'a pas été vu
   progression({ etape: "fini", texte: uniques.length + " jeux trouvés" });
   return uniques;
@@ -340,4 +374,4 @@ function reclasserBibliotheque(bibliotheque) {
   return changements;
 }
 
-module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, estJeuSwitch2, reclasserBibliotheque };
+module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, lireIdentifiantProgramme, infosJeuSwitch2, associerMisesAJour, reclasserBibliotheque };
