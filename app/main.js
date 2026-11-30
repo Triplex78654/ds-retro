@@ -48,12 +48,12 @@ function ajouterABibliotheque(trouves) {
   const b = bibliotheque(), ajoutes = {};
   for (const t of trouves) {
     const liste = b[t.console] || (b[t.console] = []);
-    const deja = liste.find(x => x.chemin === t.chemin);\n    if (deja) {\n      deja.miseAJourChemin = t.miseAJourChemin || deja.miseAJourChemin || null;\n      deja.miseAJourDossier = t.miseAJourDossier || deja.miseAJourDossier || null;\n      deja.miseAJourVersionCode = t.miseAJourVersionCode || deja.miseAJourVersionCode || null;\n      deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;\n      continue;\n    }
+    const deja = liste.find(x => x.chemin === t.chemin);\n    if (deja) {\n      deja.miseAJourChemin = t.miseAJourChemin || deja.miseAJourChemin || null;\n      deja.miseAJourDossier = t.miseAJourDossier || deja.miseAJourDossier || null;\n      deja.miseAJourVersionCode = t.miseAJourVersionCode || deja.miseAJourVersionCode || null;\n      deja.miseAJourNom = t.miseAJourNom || deja.miseAJourNom || null;\n      deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;\n      continue;\n    }
     // Deux jeux du même nom à deux endroits : le 2e prend « (2) ».
     let nom = t.nom, i = 2;
     const ext = t.dossier ? "" : path.extname(t.nom);
     while (liste.some(x => x.nom === nom)) nom = path.basename(t.nom, ext) + " (" + i++ + ")" + ext;
-    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, identifiantProgramme: t.identifiantProgramme || null });
+    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, miseAJourNom: t.miseAJourNom || null, identifiantProgramme: t.identifiantProgramme || null });
     ajoutes[t.console] = (ajoutes[t.console] || 0) + 1;
   }
   require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(b, null, 1));
