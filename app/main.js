@@ -57,6 +57,12 @@ function ajouterABibliotheque(trouves) {
       deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;
       continue;
     }
+    // Jeu déplacé (ex. de Téléchargements vers Documents\Rétro) : l'ancienne entrée du même nom qui n'existe plus est remplacée.
+    const fsx = require("node:fs");
+    for (let k = liste.length - 1; k >= 0; k--) {
+      const x = liste[k];
+      if (x.nom === t.nom && !fsx.existsSync(x.chemin) && fsx.existsSync(path.parse(x.chemin).root)) liste.splice(k, 1);
+    }
     // Deux jeux du même nom à deux endroits : le 2e prend « (2) ».
     let nom = t.nom, i = 2;
     const ext = t.dossier ? "" : path.extname(t.nom);
@@ -68,8 +74,19 @@ function ajouterABibliotheque(trouves) {
   return ajoutes;
 }
 
+// Dossier Switch 2 de Rétro : les jeux extraits sont souvent rangés dans un dossier englobant
+// (ex. « Pokopia BASE GAME/ » contenant le Base Game et l'Update). On les cherche en profondeur et on les associe.
+async function explorerDossierSwitch2() {
+  try {
+    const trouves = await require("./recherche").chercher([DOSSIERS.switch2], {});
+    const jeux = trouves.filter(t => t.console === "switch2" && t.dossier);
+    if (jeux.length) ajouterABibliotheque(jeux);
+  } catch (e) { /* dossier illisible : la recherche complète prendra le relais */ }
+}
+
 async function lancer() {
   DOSSIERS = dossiersDeJeux();
+  await explorerDossierSwitch2();
   try {
     await demarrer({ dossier: path.join(__dirname, "site"), port: PORT, dossiers: DOSSIERS, bibliotheque: c => bibliotheque()[c] || [] });
   } catch (e) {
@@ -197,7 +214,7 @@ function rechercheAuto(choisis) {
     const sous = (x, d) => (path.resolve(x).toLowerCase() + path.sep).startsWith(path.resolve(d).toLowerCase() + path.sep);
     const toutFouille = trouves.complet && !choisis;
     const garder = x => nouveaux.has(x.chemin)
-      || ((fs.existsSync(x.chemin) || !fs.existsSync(path.parse(x.chemin).root) || !fs.existsSync(path.dirname(x.chemin)))
+      || ((fs.existsSync(x.chemin) || !fs.existsSync(path.parse(x.chemin).root))
         && !(toutFouille && endroits.some(d => sous(x.chemin, d))));
     const connus = new Set(Object.values(b).flat().map(x => x.chemin));
     for (const c of Object.keys(b)) {
@@ -261,11 +278,14 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
     entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom && path.resolve(x.chemin) === path.resolve(chemin)) || null;
   }
   if (!require("node:fs").existsSync(chemin)) return { ok: false, erreur: "Ce jeu n'est plus à sa place sur ton PC" };
+  // Base Game + Update Switch 2 : seul Eden NX2 sait appliquer l'Update extraite, on le prend d'office.
+  let emuChoisi = emu;
+  if (c === "switch2" && entreeBibliotheque && entreeBibliotheque.miseAJourChemin) emuChoisi = "switch2-eden";
   const f = BrowserWindow.fromWebContents(e.sender);
   const envoyer = texte => { if (texte && !e.sender.isDestroyed()) e.sender.send("emulateur-progression", { etape: "lancement", texte }); };
   let reduite = false, info = null;
   try {
-    await emulateurs.lancer(emu, chemin, {
+    await emulateurs.lancer(emuChoisi, chemin, {
       manette: Boolean(options && options.manette),
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },

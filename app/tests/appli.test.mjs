@@ -462,3 +462,75 @@ test("shadPS4 : modules et polices de la PS4 rangés dans user/", async () => {
   assert.equal(sys.polices.detail, "font + font2");
   await assert.rejects(emulateurs.importerSysteme("ps4", "polices", [path.join(ps4, "system", "common", "lib")], rien), /Pas de polices PS4/);
 });
+
+// ---------- Lancement réel (faux émulateur) ----------
+// Charge emulateurs.js avec un faux Electron et installe un faux émulateur (le binaire node, qui se ferme tout de suite).
+function emulateursAvecFaux(dossierDonnees) {
+  const Module = require("node:module");
+  const charger = Module._load;
+  const ici = require.resolve(path.join(racine, "emulateurs.js"));
+  delete require.cache[ici];
+  Module._load = function (r, ...a) { return r === "electron" ? { app: { getPath: () => dossierDonnees }, net: {} } : charger.call(this, r, ...a); };
+  try { return require(ici); } finally { Module._load = charger; delete require.cache[ici]; }
+}
+function installerFaux(emulateurs, dossierDonnees, c) {
+  const dir = path.join(dossierDonnees, "emulateurs", c);
+  fs.mkdirSync(dir, { recursive: true });
+  const exe = path.join(dir, emulateurs.EMULATEURS[c].exe);
+  try { fs.linkSync(process.execPath, exe); } catch (_) { fs.copyFileSync(process.execPath, exe); }
+}
+
+test("lancer() rend la main sans erreur quand l'émulateur se ferme (toutes consoles)", async () => {
+  const donnees = path.join(tmp, "lancement-reel");
+  const emulateurs = emulateursAvecFaux(donnees);
+  const jeu = path.join(donnees, "jeu.iso"); fs.mkdirSync(donnees, { recursive: true }); fs.writeFileSync(jeu, "x");
+  for (const c of ["ps2", "ps4", "ps5"]) {
+    installerFaux(emulateurs, donnees, c);
+    const code = await emulateurs.lancer(c, jeu, {});
+    assert.equal(typeof code, "number", c + " : lancer() doit renvoyer le code de sortie");
+  }
+});
+
+test("Pokopia : dossier englobant Base Game + Update, associés puis lancés dans Eden NX2 avec l'Update", async () => {
+  // Même rangement que sur le PC : Switch 2/<englobant>/{<Base>/exefs, <englobant Update>/<Update>/655360/{exefs,romfs}}
+  const s2 = path.join(tmp, "Rétro-Switch 2");
+  const englobant = path.join(s2, "PokÃ©monâ_¢ Pokopia Switch 2 NSP BASE GAME");
+  const base = path.join(englobant, "Pokémon™ Pokopia Switch 2 NSP BASE GAME");
+  const updateDossier = path.join(englobant, "PokÃ©monâ_¢ Pokopia Switch 2 NSP Update 1.0.1", "Pokémon™ Pokopia Switch 2 NSP Update 1.0.1");
+  const version = path.join(updateDossier, "655360");
+  fs.mkdirSync(path.join(base, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(version, "exefs"), { recursive: true });
+  fs.mkdirSync(path.join(version, "romfs"), { recursive: true });
+  for (const d of [path.join(base, "exefs"), path.join(version, "exefs")]) {
+    fs.writeFileSync(path.join(d, "main"), "exe");
+    fs.writeFileSync(path.join(d, "main.npdm"), npdm("0400A3A01EE4C000"));
+  }
+  fs.writeFileSync(path.join(version, "romfs", "donnees.bin"), "romfs");
+
+  // 1. La recherche trouve un seul jeu, avec son Update.
+  const trouves = await recherche.chercher([s2], {});
+  assert.equal(trouves.length, 1);
+  assert.equal(trouves[0].chemin, base);
+  assert.equal(trouves[0].miseAJourChemin, version);
+
+  // 2. Le dossier englobant n'est pas affiché comme un jeu (il ne se lancerait pas).
+  const site = path.join(tmp, "site-pokopia"); fs.mkdirSync(site, { recursive: true });
+  const port = 54000 + Math.floor(Math.random() * 900);
+  const entree = { nom: path.basename(base), chemin: base, dossier: true, miseAJourChemin: version, miseAJourDossier: updateDossier, miseAJourVersionCode: 655360, miseAJourNom: path.basename(updateDossier) };
+  const serveur = await demarrer({ dossier: site, port, dossiers: { switch2: s2 }, bibliotheque: c => c === "switch2" ? [entree] : [] });
+  try {
+    const liste = await new Promise((ok, ko) => http.get({ host: "127.0.0.1", port, path: "/jeux-pc/switch2/", headers: { Host: "127.0.0.1:" + port } }, res => {
+      let t = ""; res.on("data", d => t += d); res.on("end", () => ok(JSON.parse(t)));
+    }).on("error", ko));
+    assert.deepEqual(liste.map(j => [j.nom, j.miseAJour]), [[path.basename(base), true]]);
+  } finally { serveur.close(); }
+
+  // 3. Lancement Eden NX2 avec l'Update : la vue temporaire est retirée, les dumps restent intacts.
+  const donnees = path.join(tmp, "lancement-pokopia");
+  const emulateurs = emulateursAvecFaux(donnees);
+  installerFaux(emulateurs, donnees, "switch2-eden");
+  await emulateurs.lancer("switch2-eden", base, { miseAJourChemin: version, miseAJourVersionCode: 655360 });
+  assert.deepEqual(fs.readdirSync(donnees).filter(n => n.startsWith("retro-switch2-")), [], "vue temporaire nettoyée");
+  assert.equal(fs.readFileSync(path.join(base, "exefs", "main"), "utf8"), "exe");
+  assert.equal(fs.readFileSync(path.join(version, "romfs", "donnees.bin"), "utf8"), "romfs");
+});

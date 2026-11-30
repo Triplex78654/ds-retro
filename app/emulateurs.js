@@ -584,15 +584,26 @@ function preparerVueSwitch2(basePath, updatePath, versionCode) {
       !fs.existsSync(path.join(updatePath, "romfs")))
     throw new Error("La structure Base Game / Update Switch 2 est incomplète");
   const racine = fs.mkdtempSync(path.join(app.getPath("temp"), "retro-switch2-"));
+  const liens = [];
+  // Nettoyage sans suppression récursive : on retire seulement les liens (jamais ce qu'ils pointent),
+  // puis les dossiers vides de la vue. Les dumps du joueur ne peuvent pas être effacés.
+  const nettoyer = () => {
+    for (const l of liens.reverse()) {
+      try { fs.unlinkSync(l); } catch (_) { try { fs.rmdirSync(l); } catch (_) { /* déjà retiré */ } }
+    }
+    for (const d of [path.join(racine, "updates"), racine]) { try { fs.rmdirSync(d); } catch (_) {} }
+  };
   try {
     fs.mkdirSync(path.join(racine, "updates"), { recursive: true });
     const type = process.platform === "win32" ? "junction" : "dir";
-    fs.symlinkSync(basePath, path.join(racine, "base"), type);
+    const base = path.join(racine, "base");
+    fs.symlinkSync(path.resolve(basePath), base, type); liens.push(base);
     const version = /^\d+$/.test(String(versionCode || "")) ? String(versionCode) : path.basename(updatePath);
-    fs.symlinkSync(updatePath, path.join(racine, "updates", version), type);
-    return { racine, nettoyer: () => fs.rmSync(racine, { recursive: true, force: true }) };
+    const update = path.join(racine, "updates", version);
+    fs.symlinkSync(path.resolve(updatePath), update, type); liens.push(update);
+    return { racine, nettoyer };
   } catch (e) {
-    fs.rmSync(racine, { recursive: true, force: true });
+    nettoyer();
     throw e;
   }
 }
@@ -608,8 +619,19 @@ async function lancer(c, cheminJeu, options = {}) {
   const e = EMULATEURS[c];
   const exe = exeDe(c);
   if (!exe) throw new Error(e ? e.nom + " n'est pas installé" : "Console inconnue");
-  let jeu = cheminJeu;
-  if (c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden") jeu = fichierPrincipalSwitch2(cheminJeu);
+  let jeu = cheminJeu, vueSwitch2 = null;
+  // Jeu Switch 2 avec son Update : Eden NX2 reçoit une vue <racine>/base + <racine>/updates/<version>.
+  if (c === "switch2-eden" && options.miseAJourChemin) {
+    vueSwitch2 = preparerVueSwitch2(cheminJeu, options.miseAJourChemin, options.miseAJourVersionCode);
+    jeu = fichierPrincipalSwitch2(vueSwitch2.racine);
+  } else if (c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden") jeu = fichierPrincipalSwitch2(cheminJeu);
+  try {
+    return await lancerPrepare(c, e, exe, jeu, cheminJeu, options);
+  } finally {
+    if (vueSwitch2) vueSwitch2.nettoyer();
+  }
+}
+async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   if (c === "3ds") {
     const azahar = require("./azahar");
     try { azahar.reglerCommandes(Boolean(options.manette)); } catch (x) { /* réglages impossibles : Azahar garde les siens */ }
@@ -638,9 +660,7 @@ async function lancer(c, cheminJeu, options = {}) {
   }
   if (options.etape) options.etape(null);
   const debut = Date.now();
-  let code;
-  try { code = await executer(exe, e.args(jeu)); }
-  finally { if (vueSwitch2) vueSwitch2.nettoyer(); }
+  const code = await executer(exe, e.args(jeu));
   if (edenLike(c)) { try { if (require("./eden").retenirManette(path.dirname(exe)) && info) info = "Ta manette est retenue : elle marchera directement aux prochaines parties."; } catch (x) {} }
   if (options.info && info) options.info(info);
   // Version rapide (PGO) sur un processeur trop ancien (instruction inconnue) : on passe à la version pour tous les PC.

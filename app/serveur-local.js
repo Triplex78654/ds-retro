@@ -14,6 +14,18 @@ const TYPES = {
 
 // dossiers : { nes: "C:\\Users\\…\\Documents\\Rétro\\NES", … } — les jeux posés là apparaissent dans le catalogue.
 // bibliotheque(c) : jeux trouvés ailleurs sur le PC par « Chercher mes jeux » ([{ nom, chemin, dossier }]).
+// Dossier de jeu Switch 2 extrait : exefs/main + exefs/main.npdm (ou vue base/exefs).
+function estDossierJeuSwitch2(d) {
+  try {
+    const noms = new Map(fs.readdirSync(d).map(n => [n.toLowerCase(), n]));
+    const paquet = noms.has("base") ? path.join(d, noms.get("base")) : d;
+    const dedans = new Map(fs.readdirSync(paquet).map(n => [n.toLowerCase(), n]));
+    if (!dedans.has("exefs")) return false;
+    const exefs = new Set(fs.readdirSync(path.join(paquet, dedans.get("exefs"))).map(n => n.toLowerCase()));
+    return exefs.has("main") && exefs.has("main.npdm");
+  } catch (_) { return false; }
+}
+
 function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }) {
   const hoteAttendu = "127.0.0.1:" + port;
   const cibleApi = new URL(api || "http://0.0.0.0/api");                  // ex. https://ds-retro-serveur.….workers.dev/api
@@ -54,6 +66,9 @@ function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }
             if (!(f.isFile() || f.isDirectory()) || f.name.startsWith(".")) return false;
             if (dj[1] === "ps4" && f.isDirectory() && /-patch$/i.test(f.name)) return false;
             if (f.isDirectory() && cheminsUpdate.has(path.resolve(path.join(racineJeux, f.name)).toLowerCase())) return false;
+            // Switch 2 : un dossier qui n'est pas lui-même un jeu (dossier englobant) n'est pas affiché ;
+            // les jeux qu'il contient arrivent par la bibliothèque, déjà associés à leur Update.
+            if (dj[1] === "switch2" && f.isDirectory() && !estDossierJeuSwitch2(path.join(racineJeux, f.name))) return false;
             return true;
           }).map(f => {
             try {
