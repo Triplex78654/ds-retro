@@ -367,6 +367,17 @@ test("xemu : chemins des fichiers système écrits dans xemu.toml, sans toucher 
   assert.equal(emulateurs.ebootDe(path.join(tmp, "jeux", "sous", "CUSA00001")), path.join(tmp, "jeux", "sous", "CUSA00001", "eboot.bin"));
 });
 
+test("la recherche reconnaît les dossiers PS5 extraits et les archives ZArchive", async () => {
+  const d = path.join(tmp, "jeux-ps5");
+  const jeu = path.join(d, "PPSA00001");
+  fs.mkdirSync(path.join(jeu, "sce_sys"), { recursive: true });
+  fs.writeFileSync(path.join(jeu, "eboot.bin"), "elf");
+  fs.writeFileSync(path.join(jeu, "sce_sys", "param.json"), JSON.stringify({ titleId: "PPSA00001" }));
+  fs.writeFileSync(path.join(d, "AutreJeu.zar"), "ZAR");
+  const trouves = await recherche.chercher([d], {});
+  assert.deepEqual(trouves.map(x => [x.console, x.nom]).sort(), [["ps5", "AutreJeu.zar"], ["ps5", "PPSA00001"]]);
+});
+
 test("shadPS4 : modules et polices de la PS4 rangés dans user/", async () => {
   const Module = require("node:module");
   const charger = Module._load;
