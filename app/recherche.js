@@ -10,7 +10,7 @@ const PAR_EXTENSION = {
   ".nes": "nes", ".fds": "nes", ".sfc": "snes", ".smc": "snes", ".z64": "n64", ".n64": "n64", ".v64": "n64",
   ".nds": "ds", ".gba": "ds", ".gb": "ds", ".gbc": "ds",
   ".cia": "3ds", ".cci": "3ds", ".cxi": "3ds", ".3dsx": "3ds", ".zcci": "3ds", ".zcxi": "3ds", ".z3dsx": "3ds",
-  ".nsp": "switch", ".xci": "switch", ".nup": "switch2",
+  ".nsp": "switch", ".xci": "switch", ".nca": "switch", ".nro": "switch", ".nso": "switch", ".nup": "switch2",
   ".cso": "psp", ".zso": "ps2",
   ".gcm": "gc", ".rvz": "gc", ".wbfs": "gc", ".gcz": "gc", ".wia": "gc",
 };
@@ -271,4 +271,22 @@ function sansDoublons(trouves) {
   return [...garde.values()];
 }
 
-module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, estJeuSwitch2 };
+// Corrige les anciennes bibliothèques : un .nsp/.xci Pokopia précédemment rangé en Switch
+// est déplacé vers Switch 2 au prochain démarrage, sans toucher au fichier sur le disque.
+function reclasserBibliotheque(bibliotheque) {
+  const switch1 = bibliotheque.switch || [];
+  const switch2 = bibliotheque.switch2 || (bibliotheque.switch2 = []);
+  const garder = [];
+  let deplaces = 0;
+  for (const jeu of switch1) {
+    const ext = path.extname(jeu.chemin || jeu.nom || "").toLowerCase();
+    if ([".nsp", ".xci", ".nca", ".nro", ".nso"].includes(ext) && versionSwitch(jeu.chemin || jeu.nom || "") === "switch2") {
+      if (!switch2.some(x => x.chemin === jeu.chemin)) switch2.push(jeu);
+      deplaces++;
+    } else garder.push(jeu);
+  }
+  bibliotheque.switch = garder;
+  return deplaces;
+}
+
+module.exports = { chercher, consoleDe, sansDoublons, versionSwitch, estJeuSwitch2, reclasserBibliotheque };
