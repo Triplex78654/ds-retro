@@ -48,12 +48,20 @@ function ajouterABibliotheque(trouves) {
   const b = bibliotheque(), ajoutes = {};
   for (const t of trouves) {
     const liste = b[t.console] || (b[t.console] = []);
-    if (liste.some(x => x.chemin === t.chemin)) continue;
+    const deja = liste.find(x => x.chemin === t.chemin);
+    if (deja) {
+      deja.miseAJourChemin = t.miseAJourChemin || deja.miseAJourChemin || null;
+      deja.miseAJourDossier = t.miseAJourDossier || deja.miseAJourDossier || null;
+      deja.miseAJourVersionCode = t.miseAJourVersionCode || deja.miseAJourVersionCode || null;
+      deja.miseAJourNom = t.miseAJourNom || deja.miseAJourNom || null;
+      deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;
+      continue;
+    }
     // Deux jeux du même nom à deux endroits : le 2e prend « (2) ».
     let nom = t.nom, i = 2;
     const ext = t.dossier ? "" : path.extname(t.nom);
     while (liste.some(x => x.nom === nom)) nom = path.basename(t.nom, ext) + " (" + i++ + ")" + ext;
-    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier) });
+    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, miseAJourNom: t.miseAJourNom || null, identifiantProgramme: t.identifiantProgramme || null });
     ajoutes[t.console] = (ajoutes[t.console] || 0) + 1;
   }
   require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(b, null, 1));
@@ -149,7 +157,8 @@ function disquesLocaux() {
     const ps = "[System.IO.DriveInfo]::GetDrives() | Where-Object { ($_.DriveType -eq 'Fixed' -or $_.DriveType -eq 'Removable') -and $_.IsReady } | ForEach-Object { $_.Name }";
     require("node:child_process").execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeout: 8000, windowsHide: true }, (err, sortie) => {
       if (err) return ok([]);
-      ok(String(sortie).split(/\r?\n/).map(l => l.trim()).filter(l => /^[D-Z]:\\$/i.test(l)));
+      ok(String(sortie).split(/\r?
+/).map(l => l.trim()).filter(l => /^[D-Z]:\\$/i.test(l)));
     });
   });
 }
@@ -260,6 +269,8 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },
       // Juste avant de lancer le jeu : l'appli se met de côté, elle revient quand l'émulateur se ferme.
+      miseAJourChemin: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourChemin || null; })(),
+      miseAJourVersionCode: (() => { const b = (bibliotheque()[c] || []).find(x => x.nom === nom); return b && b.miseAJourVersionCode || null; })(),
       etape: texte => { if (texte) envoyer(texte); else if (f && !reduite) { reduite = true; f.minimize(); } },
     });
     if (f) { f.restore(); f.focus(); }
