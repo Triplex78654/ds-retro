@@ -96,6 +96,11 @@ test("Switch 2 : un jeu .nsp / .xci rangé en Switch 2 quand son nom ou son doss
   assert.equal(recherche.versionSwitch(path.join("D:", "Switch 20 jeux", "Mario.nsp")), "switch");
 });
 
+test("Switch 2 : Pokopia est reconnu même sans dossier nommé Switch 2", () => {
+  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.xci")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Pokemon Pokopia.nsp")), "switch2");
+});
+
 test("Switch 2 : un dossier extrait avec ExeFS/main et main.npdm est catalogué comme un jeu", async () => {
   const racine = path.join(tmp, "switch2-extrait");
   const jeu = path.join(racine, "Jeu extrait");
