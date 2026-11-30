@@ -249,7 +249,7 @@ function associerMisesAJour(trouves) {
     const base = g.bases[0];
     const updates = [...g.updates].sort((a, b) => (b.versionCode || 0) - (a.versionCode || 0));
     const meilleure = updates[0];
-    base.miseAJourChemin = meilleure.dossierVersion || meilleure.chemin;
+    base.miseAJourChemin = meilleure.dossierVersion || meilleure.chemin;\n    base.miseAJourDossier = meilleure.chemin;\n    base.miseAJourNom = path.basename(meilleure.chemin);
     base.miseAJourVersionCode = meilleure.versionCode || null;
     base.miseAJourDisponibles = updates.map(u => ({ chemin: u.dossierVersion || u.chemin, versionCode: u.versionCode || null }));
     for (const u of updates) retires.add(u);
