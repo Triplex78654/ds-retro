@@ -1,0 +1,32 @@
+diff --git a/src/core/loader/nso.cpp b/src/core/loader/nso.cpp
+index d5e280e..05d9b24 100644
+--- a/src/core/loader/nso.cpp
++++ b/src/core/loader/nso.cpp
+@@ -118,7 +118,13 @@ std::optional<VAddr> AppLoader_NSO::LoadModule(Kernel::KProcess& process, Core::
+                         std::span<u8>{decompressed_size}.first(nso_header.segments[i].size),
+                         std::span<const u8>{compressed_data}.first(nso_header.segments_compressed_size[i])
+                     );
+-                    ASSERT(r > 0);
++                    if (r != int(nso_header.segments[i].size)) {
++                        // Rétro : un segment illisible (dump abîmé) arrête le chargement avec une erreur
++                        // claire, au lieu de lancer le jeu avec du code faux (écran « Starting game » infini).
++                        LOG_ERROR(Loader, "{}: segment {} failed ZBIC decompression ({} of {:#x} bytes), the dump is damaged",
++                                  nso_file.GetName(), i, r, nso_header.segments[i].size);
++                        return std::nullopt;
++                    }
+                 } else {
+                     // LZ4 compression
+                     int r = Common::Compression::DecompressDataLZ4(
+@@ -127,7 +133,11 @@ std::optional<VAddr> AppLoader_NSO::LoadModule(Kernel::KProcess& process, Core::
+                         compressed_data.data(),
+                         nso_header.segments_compressed_size[i]
+                     );
+-                    ASSERT(r == int(nso_header.segments[i].size));
++                    if (r != int(nso_header.segments[i].size)) {
++                        LOG_ERROR(Loader, "{}: segment {} decompressed to {} of {:#x} bytes, the dump is damaged",
++                                  nso_file.GetName(), i, r, nso_header.segments[i].size);
++                        return std::nullopt;
++                    }
+                 }
+ 
+                 std::memcpy(

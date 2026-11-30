@@ -1,0 +1,154 @@
+# Construit « Églantine Rétro » : Églantine officiel + nos patchs (emulateurs-patchs/eglantine), pour Windows.
+# Reprend les étapes de la compilation Windows d'Églantine (build-windows.yml, job msvc).
+# Publié en préversion « eglantine-retro-N » : jamais marqué « latest », pour ne pas gêner les mises à jour de l'appli.
+name: Églantine Rétro
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "emulateurs/**"]
+    paths: ["emulateurs-patchs/eglantine/**", ".github/workflows/eglantine-retro.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eglantine-retro
+  cancel-in-progress: true
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      depot: ${{ steps.lire.outputs.depot }}
+      commit: ${{ steps.lire.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lire
+        run: |
+          depot=$(sed -n 1p emulateurs-patchs/eglantine/SOURCE | tr -d '\r')
+          commit=$(sed -n 2p emulateurs-patchs/eglantine/SOURCE | tr -d '\r')
+          [[ "$depot" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "Dépôt illisible dans SOURCE"; exit 1; }
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "Commit illisible dans SOURCE"; exit 1; }
+          echo "depot=$depot" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: source
+    runs-on: windows-2025
+    timeout-minutes: 300
+    permissions:
+      contents: write
+    env:
+      PLATFORM: windows-x86_64
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 1000M
+      ETIQUETTE: eglantine-retro-${{ github.run_number }}
+    steps:
+      - name: Code d'Églantine
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ needs.source.outputs.depot }}
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+
+      - name: Nos patchs
+        uses: actions/checkout@v4
+        with:
+          path: retro
+          sparse-checkout: emulateurs-patchs
+
+      - name: Appliquer les patchs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in retro/emulateurs-patchs/eglantine/*.patch; do
+            echo "== $p"
+            git apply --check "$p" || { echo "::error::$p ne s'applique plus sur ce commit d'Églantine : mets à jour SOURCE ou le patch."; exit 1; }
+            git apply "$p"
+          done
+          rm -rf retro
+          git diff --stat
+
+      - name: Préparer la compilation
+        uses: ./.github/actions/setup-build
+        with:
+          platform: ${{ env.PLATFORM }}
+          sha: ${{ needs.source.outputs.commit }}
+          refspec: retro
+          tag: ${{ env.ETIQUETTE }}
+          release: false
+          display: Eglantine Retro ${{ github.run_number }}
+
+      - name: MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtcharts
+          cache: true
+
+      - name: sccache
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'sccache.zip'
+          Invoke-WebRequest -OutFile $zip https://github.com/mozilla/sccache/releases/download/v0.19.0/sccache-v0.19.0-x86_64-pc-windows-msvc.zip
+          Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'sccache')
+          $bin = (Get-ChildItem -Recurse -Filter sccache.exe (Join-Path $env:RUNNER_TEMP 'sccache')).DirectoryName
+          $bin | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - name: Vulkan SDK
+        shell: pwsh
+        run: ./tools/windows/install-vulkan-sdk.ps1
+
+      - name: Configurer
+        shell: bash
+        run: >-
+          cmake -S . -B build/release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=OFF
+          -DYUZU_TESTS=OFF
+          -DYUZU_CMD=ON
+          -DYUZU_ROOM=OFF
+          -DYUZU_ROOM_STANDALONE=OFF
+          -DYUZU_USE_BUNDLED_QT=OFF
+          -DYUZU_USE_BUNDLED_SDL3=ON
+          -DENABLE_QT_TRANSLATION=ON
+          -DENABLE_UPDATE_CHECKER=OFF
+          -DEGLANTINE_RELEASE_PLATFORM=windows-x86_64
+          -DUSE_DISCORD_PRESENCE=ON
+          -DNIGHTLY_BUILD=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=sccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+
+      - name: Compiler
+        shell: bash
+        run: |
+          cmake --build build/release --target yuzu yuzu-cmd --parallel
+          sccache --show-stats
+
+      - name: Emballer
+        shell: pwsh
+        run: |
+          foreach ($exe in 'eglantine.exe', 'eden-cli.exe') {
+            if (-not (Test-Path "build/release/bin/$exe")) { throw "build/release/bin/$exe n'a pas été produit" }
+          }
+          windeployqt --release --no-translations build/release/bin/eglantine.exe
+          Compress-Archive -Path build/release/bin/* -DestinationPath eglantine-retro-windows-x86_64.zip
+          (Get-FileHash eglantine-retro-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower() + "  eglantine-retro-windows-x86_64.zip" |
+            Out-File -Encoding ascii eglantine-retro-windows-x86_64.zip.sha256
+
+      - name: Publier (préversion, jamais « latest »)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$ETIQUETTE" eglantine-retro-windows-x86_64.zip eglantine-retro-windows-x86_64.zip.sha256 \
+            -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --latest=false \
+            --title "Églantine Rétro ${{ github.run_number }}" \
+            --notes "Églantine (${{ needs.source.outputs.depot }}@${{ needs.source.outputs.commit }}) avec les patchs de Rétro : voir emulateurs-patchs/README.md."
