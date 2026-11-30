@@ -185,7 +185,7 @@ function rechercheAuto(choisis) {
     const trouves = await require("./recherche").chercher(endroits, {
       sept, progression: p => signaler({ ...p, auto: true }),
       // Pas les dossiers de jeux de l'appli (déjà au catalogue), ni ses émulateurs, ni l'appli elle-même.
-      exclure: Object.values(DOSSIERS).concat([app.getPath("userData"), path.dirname(app.getPath("exe"))]),
+      exclure: Object.values(DOSSIERS).filter(d => d !== DOSSIERS.switch2).concat([app.getPath("userData"), path.dirname(app.getPath("exe"))]),
     });
     // Ranger les nouveaux jeux, retirer ceux qui ont été supprimés.
     // Un disque débranché n'efface rien : ses jeux sont juste cachés jusqu'à son retour.
