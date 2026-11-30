@@ -558,3 +558,74 @@ test("Eden : la manette réglée dans un émulateur Switch sert aux autres de la
   // Sans manette branchée : profil clavier/souris, comme avant.
   assert.equal(eden.reglerCommandes(sw2, false).manette, false);
 });
+
+test("Eden NX2 : prend le build en préversion le plus récent (PGO), pas la vieille v1.0.0", async () => {
+  const Module = require("node:module");
+  const charger = Module._load;
+  const donnees = path.join(tmp, "donnees-eden-nx2");
+  const ici = require.resolve(path.join(racine, "emulateurs.js"));
+  delete require.cache[ici];
+  const sha = "sha256:" + "b".repeat(64);
+  const asset = name => ({ name, size: 10, digest: sha, browser_download_url: "https://github.com/eden-nx2/eden-nx2/releases/download/x/" + name });
+  const reponses = {
+    "https://api.github.com/repos/eden-nx2/eden-nx2/releases?per_page=15": [
+      { tag_name: "build-5", prerelease: true, assets: [asset("eden-windows-x86_64.zip"), asset("eden-windows-x86_64-pgo.zip"), asset("eden-linux-x86_64.AppImage")] },
+      { tag_name: "v1.0.0", prerelease: false, assets: [asset("eden-windows-x86_64.zip")] },
+    ],
+  };
+  const net = { fetch: async url => ({ ok: url in reponses, status: 404, json: async () => reponses[url] }) };
+  Module._load = function (r, ...a) { return r === "electron" ? { app: { getPath: () => donnees }, net } : charger.call(this, r, ...a); };
+  let emulateurs;
+  try { emulateurs = require(ici); } finally { Module._load = charger; delete require.cache[ici]; }
+  const e = emulateurs.EMULATEURS["switch2-eden"];
+  assert.equal(e.fallbackCpu, true);
+  let s = await e.source();
+  assert.equal(s.version, "build-5");
+  assert.equal(s.nom, "eden-windows-x86_64-pgo.zip");
+  // Processeur trop ancien pour la version PGO : la version standard.
+  fs.mkdirSync(path.join(donnees, "emulateurs", "switch2-eden"), { recursive: true });
+  fs.writeFileSync(path.join(donnees, "emulateurs", "switch2-eden", "processeur-ancien.txt"), "x");
+  s = await e.source();
+  assert.equal(s.nom, "eden-windows-x86_64.zip");
+});
+
+// ---------- Réglages automatiques selon le PC ----------
+const auto = require(path.join(racine, "reglages-auto.js"));
+test("réglages auto : niveau du PC et profil par émulateur", () => {
+  assert.equal(auto.niveau({ vramGo: 12, ramGo: 32 }), "fort");
+  assert.equal(auto.niveau({ vramGo: 6, ramGo: 16 }), "moyen");
+  assert.equal(auto.niveau({ vramGo: 2, ramGo: 16 }), "faible");
+  assert.equal(auto.niveau({ gpu: "intel", integre: true, ramGo: 16 }), "faible");
+  assert.equal(auto.niveau({ vramGo: 12, ramGo: 8 }), "faible");
+  assert.equal(auto.profil("switch", { vramGo: 12, ramGo: 32 }).sections.Renderer.resolution_setup, auto.RESOLUTION.x2);
+  assert.equal(auto.profil("switch", { vramGo: 2, ramGo: 16 }).sections.Renderer.resolution_setup, auto.RESOLUTION.x1);
+  // Switch 2 sur PC fort : on laisse la définition de l'émulateur.
+  assert.equal(auto.profil("switch2-eden", { vramGo: 12, ramGo: 32 }).sections.Renderer.resolution_setup, undefined);
+  assert.equal(auto.profil("switch2-eglantine", { vramGo: 6, ramGo: 16 }).sections.Renderer.resolution_setup, auto.RESOLUTION.x1);
+});
+
+test("réglages auto : ne remplace jamais un réglage changé par le joueur", () => {
+  const dir = path.join(tmp, "auto-eden");
+  const ini = path.join(dir, "user", "config", "qt-config.ini");
+  fs.mkdirSync(path.dirname(ini), { recursive: true });
+  fs.writeFileSync(ini, [
+    "[Renderer]",
+    "resolution_setup\\default=false", "resolution_setup=5",          // le joueur a choisi ×3
+    "use_asynchronous_shaders\\default=true", "use_asynchronous_shaders=false",
+    "[Controls]", "player_0_button_a=\"engine:keyboard,code:67\"",
+  ].join("\n"));
+  const r = auto.appliquer(dir, "switch", { vramGo: 12, ramGo: 32 });
+  const t = fs.readFileSync(ini, "utf8");
+  assert.match(t, /^resolution_setup=5$/m, "le choix du joueur reste");
+  assert.match(t, /^use_asynchronous_shaders=true$/m);
+  assert.match(t, /^backend=1$/m);
+  assert.match(t, /player_0_button_a=/, "les autres sections restent");
+  assert.ok(r.changes.includes("use_asynchronous_shaders"));
+  // Rétro peut ensuite faire évoluer ce qu'il a lui-même posé…
+  const r2 = auto.appliquer(dir, "switch", { vramGo: 6, ramGo: 16 });
+  assert.equal(r2.changes.length, 0);
+  // …mais si le joueur change un de ces réglages ensuite, c'est le sien qui reste.
+  fs.writeFileSync(ini, fs.readFileSync(ini, "utf8").replace(/^use_asynchronous_shaders=true$/m, "use_asynchronous_shaders=false"));
+  auto.appliquer(dir, "switch", { vramGo: 12, ramGo: 32 });
+  assert.match(fs.readFileSync(ini, "utf8"), /^use_asynchronous_shaders=false$/m);
+});

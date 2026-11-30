@@ -1,7 +1,7 @@
 {
   "name": "retro-app",
   "productName": "Rétro",
-  "version": "0.8.14",
+  "version": "0.8.15",
   "description": "Rétro : toutes tes consoles dans une seule appli, avec ton cloud et tes potes",
   "author": "Triplex78654",
   "license": "GPL-3.0-or-later",
@@ -31,6 +31,7 @@
       "azahar.js",
       "recherche.js",
       "eden.js",
+      "reglages-auto.js",
       "pcsx2.js"
     ],
     "directories": {

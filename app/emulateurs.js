@@ -53,7 +53,7 @@ const EMULATEURS = {
     },
   },
   "switch2-eden": {
-    nom: "Eden NX2", source: sourceEdenNX2, exe: "eden.exe",
+    nom: "Eden NX2", source: sourceEdenNX2, exe: "eden.exe", fallbackCpu: true,
     args: jeu => ["-f", "-g", jeu],
     portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
     systeme: {
@@ -213,8 +213,11 @@ function sourceEglantine() {
   return depuisGithub("Eglantine-Community/Eglantine", motif, { avant: true });
 }
 // Eden NX2 est une build communautaire expérimentale de Switch 2, distincte de la version Eden Switch.
+// Ses builds récents (build-…) sont publiés en préversions : « latest » restait bloqué sur v1.0.0.
+// Version PGO (entraînée sur Ocarina of Time) par défaut ; la standard pour les processeurs plus anciens.
 function sourceEdenNX2() {
-  return depuisGithub("eden-nx2/eden-nx2", /^eden-windows-x86_64\.zip$/i);
+  const motif = fs.existsSync(fichierCompat("switch2-eden")) ? /^eden-windows-x86_64\.zip$/i : /^eden-windows-x86_64-pgo\.zip$/i;
+  return depuisGithub("eden-nx2/eden-nx2", motif, { avant: true });
 }
 
 const dossierDe = c => path.join(app.getPath("userData"), "emulateurs", c);
@@ -664,6 +667,10 @@ async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   if (c === "xbox") { try { reglerXemu(path.dirname(exe)); } catch (x) { /* xemu garde ses réglages */ } }
   if (c === "ps2") {
     try { require("./pcsx2").reglerCommandes(path.dirname(exe), options.disposition); } catch (x) { /* réglages impossibles : PCSX2 garde les siens */ }
+  }
+  if (edenLike(c) && options.materiel) {
+    // Réglages graphiques adaptés au PC (sans toucher à ce que le joueur a réglé lui-même).
+    try { require("./reglages-auto").appliquer(path.dirname(exe), c, options.materiel); } catch (x) { /* l'émulateur garde ses réglages */ }
   }
   if (edenLike(c)) {
     try {

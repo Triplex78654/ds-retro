@@ -80,6 +80,36 @@ function ajouterABibliotheque(trouves) {
   return ajoutes;
 }
 
+// Matériel du PC (une seule fois) : sert aux réglages automatiques des émulateurs.
+let MATERIEL = null;
+function materiel() {
+  if (MATERIEL) return MATERIEL;
+  MATERIEL = (async () => {
+    const os = require("node:os");
+    const m = { ramGo: Math.round(os.totalmem() / 2 ** 30), coeurs: os.cpus().length, gpu: "autre", vramGo: 0, integre: false };
+    try {
+      const g = await app.getGPUInfo("basic");
+      const d = (g.gpuDevice || []).find(x => x.active) || (g.gpuDevice || [])[0];
+      const v = d ? Number(d.vendorId) : 0;
+      m.gpu = v === 0x10de ? "nvidia" : v === 0x1002 ? "amd" : v === 0x8086 ? "intel" : "autre";
+      m.nomGpu = d && d.deviceString || "";
+    } catch (_) {}
+    // Mémoire vidéo : le pilote la note dans le registre (la valeur WMI est plafonnée à 4 Go).
+    if (process.platform === "win32") {
+      try {
+        const sortie = await new Promise((ok, ko) => require("node:child_process").execFile("reg",
+          ["query", "HKLM\\SYSTEM\\ControlSet001\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}", "/s", "/v", "HardwareInformation.qwMemorySize"],
+          { windowsHide: true, timeout: 8000 }, (err, out) => err && !out ? ko(err) : ok(String(out || ""))));
+        const tailles = [...sortie.matchAll(/REG_QWORD\s+0x([0-9a-f]+)/gi)].map(x => parseInt(x[1], 16) / 2 ** 30);
+        if (tailles.length) m.vramGo = Math.round(Math.max(...tailles) * 10) / 10;
+      } catch (_) {}
+    }
+    m.integre = m.gpu === "intel" && m.vramGo < 4;
+    return m;
+  })();
+  return MATERIEL;
+}
+
 // Dossier Switch 2 de Rétro : les jeux extraits sont souvent rangés dans un dossier englobant
 // (ex. « Pokopia BASE GAME/ » contenant le Base Game et l'Update). On les cherche en profondeur et on les associe.
 async function explorerDossierSwitch2() {
@@ -296,6 +326,7 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   try {
     await emulateurs.lancer(emuChoisi, chemin, {
       manette: Boolean(options && options.manette),
+      materiel: await materiel().catch(() => null),
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },
       // Juste avant de lancer le jeu : l'appli se met de côté, elle revient quand l'émulateur se ferme.
