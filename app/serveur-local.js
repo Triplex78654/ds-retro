@@ -48,18 +48,29 @@ function demarrer({ dossier, port, api, dossiers = {}, bibliotheque = () => [] }
         return fs.readdir(racineJeux, { withFileTypes: true }, (e, liste) => {
           // Fichiers de jeux, et dossiers (jeux PS3 rangés en dossier, avec PS3_GAME ou EBOOT.BIN dedans)
           // Une mise à jour PS4 (CUSA…-patch) reste à côté de son jeu mais n'est pas un jeu en plus.
-          const fichiers = e ? [] : liste.filter(f => (f.isFile() || f.isDirectory()) && !f.name.startsWith(".") && !(dj[1] === "ps4" && f.isDirectory() && /-patch$/i.test(f.name))).map(f => {
+          const entrees = bibliotheque(dj[1]);
+          const cheminsUpdate = new Set(entrees.filter(b => b.miseAJourDossier).map(b => path.resolve(b.miseAJourDossier).toLowerCase()));
+          const fichiers = e ? [] : liste.filter(f => {
+            if (!(f.isFile() || f.isDirectory()) || f.name.startsWith(".")) return false;
+            if (dj[1] === "ps4" && f.isDirectory() && /-patch$/i.test(f.name)) return false;
+            if (f.isDirectory() && cheminsUpdate.has(path.resolve(path.join(racineJeux, f.name)).toLowerCase())) return false;
+            return true;
+          }).map(f => {
             try {
-              const st = fs.statSync(path.join(racineJeux, f.name));
-              return f.isDirectory() ? { nom: f.name, taille: 0, maj: st.mtimeMs, dossier: true } : { nom: f.name, taille: st.size, maj: st.mtimeMs };
+              const chemin = path.join(racineJeux, f.name), st = fs.statSync(chemin);
+              const associe = entrees.find(b => path.resolve(b.chemin).toLowerCase() === path.resolve(chemin).toLowerCase());
+              const meta = associe ? { miseAJour: Boolean(associe.miseAJourChemin), miseAJourVersionCode: associe.miseAJourVersionCode || null, miseAJourNom: associe.miseAJourNom || null } : {};
+              return f.isDirectory() ? { nom: f.name, taille: 0, maj: st.mtimeMs, dossier: true, ...meta } : { nom: f.name, taille: st.size, maj: st.mtimeMs, ...meta };
             } catch (x) { return null; }
           }).filter(Boolean);
           const noms = new Set(fichiers.map(f => f.nom));
-          for (const b of bibliotheque(dj[1])) {
+          for (const b of entrees) {
             if (noms.has(b.nom)) continue;
             try {
               const st = fs.statSync(b.chemin);
-              fichiers.push(b.dossier ? { nom: b.nom, taille: 0, maj: st.mtimeMs, dossier: true, trouve: true } : { nom: b.nom, taille: st.size, maj: st.mtimeMs, trouve: true });
+              fichiers.push(b.dossier
+                ? { nom: b.nom, taille: 0, maj: st.mtimeMs, dossier: true, trouve: true, miseAJour: Boolean(b.miseAJourChemin), miseAJourVersionCode: b.miseAJourVersionCode || null, miseAJourNom: b.miseAJourNom || null }
+                : { nom: b.nom, taille: st.size, maj: st.mtimeMs, trouve: true, miseAJour: Boolean(b.miseAJourChemin), miseAJourVersionCode: b.miseAJourVersionCode || null });
               noms.add(b.nom);
             } catch (x) { /* fichier déplacé ou supprimé */ }
           }

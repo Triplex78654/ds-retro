@@ -48,12 +48,20 @@ function ajouterABibliotheque(trouves) {
   const b = bibliotheque(), ajoutes = {};
   for (const t of trouves) {
     const liste = b[t.console] || (b[t.console] = []);
-    if (liste.some(x => x.chemin === t.chemin)) continue;
+    const deja = liste.find(x => x.chemin === t.chemin);
+    if (deja) {
+      deja.miseAJourChemin = t.miseAJourChemin || deja.miseAJourChemin || null;
+      deja.miseAJourDossier = t.miseAJourDossier || deja.miseAJourDossier || null;
+      deja.miseAJourVersionCode = t.miseAJourVersionCode || deja.miseAJourVersionCode || null;
+      deja.miseAJourNom = t.miseAJourNom || deja.miseAJourNom || null;
+      deja.identifiantProgramme = t.identifiantProgramme || deja.identifiantProgramme || null;
+      continue;
+    }
     // Deux jeux du même nom à deux endroits : le 2e prend « (2) ».
     let nom = t.nom, i = 2;
     const ext = t.dossier ? "" : path.extname(t.nom);
     while (liste.some(x => x.nom === nom)) nom = path.basename(t.nom, ext) + " (" + i++ + ")" + ext;
-    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier) });
+    liste.push({ nom, chemin: t.chemin, dossier: Boolean(t.dossier), miseAJourChemin: t.miseAJourChemin || null, miseAJourDossier: t.miseAJourDossier || null, miseAJourVersionCode: t.miseAJourVersionCode || null, miseAJourNom: t.miseAJourNom || null, identifiantProgramme: t.identifiantProgramme || null });
     ajoutes[t.console] = (ajoutes[t.console] || 0) + 1;
   }
   require("node:fs").writeFileSync(fichierBibliotheque(), JSON.stringify(b, null, 1));
@@ -177,7 +185,7 @@ function rechercheAuto(choisis) {
     const trouves = await require("./recherche").chercher(endroits, {
       sept, progression: p => signaler({ ...p, auto: true }),
       // Pas les dossiers de jeux de l'appli (déjà au catalogue), ni ses émulateurs, ni l'appli elle-même.
-      exclure: Object.values(DOSSIERS).concat([app.getPath("userData"), path.dirname(app.getPath("exe"))]),
+      exclure: Object.values(DOSSIERS).filter(d => d !== DOSSIERS.switch2).concat([app.getPath("userData"), path.dirname(app.getPath("exe"))]),
     });
     // Ranger les nouveaux jeux, retirer ceux qui ont été supprimés.
     // Un disque débranché n'efface rien : ses jeux sont juste cachés jusqu'à son retour.
@@ -245,10 +253,12 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   const emu = c === "switch2" && ["switch2-eglantine", "switch2-eden"].includes(options && options.emulateur) ? options.emulateur : c;
   const dossier = DOSSIERS[c];
   if (!dossier || !nom || /[\\/]/.test(nom) || nom.startsWith(".")) return { ok: false, erreur: "Jeu introuvable" };
-  let chemin = path.join(dossier, nom);
+  let chemin = path.join(dossier, nom), entreeBibliotheque = null;
   if (!require("node:fs").existsSync(chemin)) {
-    const b = (bibliotheque()[c] || []).find(x => x.nom === nom);
-    if (b) chemin = b.chemin;
+    entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom) || null;
+    if (entreeBibliotheque) chemin = entreeBibliotheque.chemin;
+  } else {
+    entreeBibliotheque = (bibliotheque()[c] || []).find(x => x.nom === nom && path.resolve(x.chemin) === path.resolve(chemin)) || null;
   }
   if (!require("node:fs").existsSync(chemin)) return { ok: false, erreur: "Ce jeu n'est plus à sa place sur ton PC" };
   const f = BrowserWindow.fromWebContents(e.sender);
@@ -260,6 +270,8 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
       disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v)))),
       info: t => { info = t; },
       // Juste avant de lancer le jeu : l'appli se met de côté, elle revient quand l'émulateur se ferme.
+      miseAJourChemin: entreeBibliotheque && entreeBibliotheque.miseAJourChemin || null,
+      miseAJourVersionCode: entreeBibliotheque && entreeBibliotheque.miseAJourVersionCode || null,
       etape: texte => { if (texte) envoyer(texte); else if (f && !reduite) { reduite = true; f.minimize(); } },
     });
     if (f) { f.restore(); f.focus(); }

@@ -18,7 +18,7 @@
       aide: "Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · <kbd>Maj</kbd> marcher · <kbd>Entrée</kbd> A (valider) · <kbd>Espace</kbd> B (retour) · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>↑↓←→</kbd> croix · <kbd>P</kbd> Start · <kbd>O</kbd> Select · souris = écran tactile. Avec une manette branchée (appuie sur un bouton ici avant de lancer), tout passe par la manette." },
     switch: { nom: "Switch", annee: 2017, sigle: "NX", support: "switch", externe: "Eden", h: 355, extensions: [".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch : .nsp ou .xci (avec tes clés et ton firmware).",
       aide: "Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · <kbd>Maj</kbd> marcher · souris caméra · clic gauche ZR · clic droit ZL · <kbd>Entrée</kbd> A · <kbd>Espace</kbd> B · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>↑↓←→</kbd> croix · <kbd>P</kbd> + · <kbd>O</kbd> − · <kbd>C</kbd> <kbd>V</kbd> clic des sticks. Manette : règle-la une fois dans Eden, l'appli la remet ensuite toute seule quand elle est branchée (appuie sur un de ses boutons ici avant de lancer)." },
-    switch2: { nom: "Switch 2", annee: 2025, sigle: "NX2", support: "switch2", externe: "Églantine", h: 205, extensions: [".nup", ".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch 2 : .nup, .nsp ou .xci (avec les fichiers système de ta propre Switch 2). Range-les dans le dossier Switch 2 : Rétro ne peut pas distinguer un jeu Switch d'un jeu Switch 2 à partir d'un .nsp ou xci.",
+    switch2: { nom: "Switch 2", annee: 2025, sigle: "NX2", support: "switch2", externe: "Églantine", dossiers: true, h: 205, extensions: [".nup", ".nsp", ".xci", ".nca", ".nro", ".nso"], formats: "Tes jeux Switch 2 : .nup, .nsp ou .xci (avec les fichiers système de ta propre Switch 2). Range-les dans le dossier Switch 2 : Rétro ne peut pas distinguer un jeu Switch d'un jeu Switch 2 à partir d'un .nsp ou xci.",
       aide: "L'émulation Switch 2 est encore expérimentale : il peut y avoir des bugs, des ralentissements ou des plantages. Mêmes touches que la Switch : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> stick · souris caméra · clic gauche ZR · clic droit ZL · <kbd>Entrée</kbd> A · <kbd>Espace</kbd> B · <kbd>I</kbd> X · <kbd>J</kbd> Y · <kbd>A</kbd> <kbd>E</kbd> L / R · <kbd>P</kbd> + · <kbd>O</kbd> −. Manette : règle-la une fois dans l'émulateur choisi, l'appli la remet ensuite toute seule." },
     psp: { nom: "PSP", annee: 2004, sigle: "PSP", support: "umd", externe: "PPSSPP", h: 200, extensions: [".iso", ".cso", ".chd", ".pbp"], formats: "Tes jeux PSP : .iso, .cso, .chd ou .pbp." },
     ps2: { nom: "PlayStation 2", annee: 2000, sigle: "PS2", support: "dvd", externe: "PCSX2", h: 230, extensions: [".iso", ".chd", ".cso", ".zso", ".cue"], formats: "Tes jeux PS2 : .iso, .chd, .cso ou .cue (avec le BIOS de ta PS2)." },
@@ -86,7 +86,7 @@
       const r = await fetch("jeux-pc/" + id + "/", { cache: "no-store" });
       if (!r.ok) return [];
       return (await r.json()).filter(f => (f.dossier ? C.dossiers : accepte(C, f.nom)))
-        .map(f => ({ id: id + ":" + f.nom + "|" + f.taille, console: id, nom: f.nom, taille: f.taille, maj: f.maj, source: "pc", dossier: Boolean(f.dossier), trouve: Boolean(f.trouve) }));
+        .map(f => ({ id: id + ":" + f.nom + "|" + f.taille, console: id, nom: f.nom, taille: f.taille, maj: f.maj, source: "pc", dossier: Boolean(f.dossier), trouve: Boolean(f.trouve), miseAJour: Boolean(f.miseAJour), miseAJourNom: f.miseAJourNom || "", miseAJourVersionCode: f.miseAJourVersionCode || null }));
     } catch (e) { return []; }
   }
   // Tous les jeux d'une console : dossier du PC, jeux trouvés par la recherche, jeux ajoutés à la main.
@@ -143,7 +143,7 @@
     jaq.querySelector(".etiquette").textContent = initiales(j.nom);
     const t = document.createElement("span"); t.className = "titre-jeu";
     const nom = document.createElement("span"); nom.textContent = nomLisible(j.nom);
-    const sous = document.createElement("small"); sous.textContent = sousTitre != null ? sousTitre : provenance(j);
+    const sous = document.createElement("small"); sous.textContent = sousTitre != null ? sousTitre : provenance(j) + (j.miseAJour ? " · Update associée" : "");
     t.append(nom, sous);
     b.append(jaq, t);
     if (estFavori(j)) { const e = document.createElement("span"); e.className = "etoile"; e.textContent = "★"; e.title = "Favori"; b.appendChild(e); }
