@@ -96,6 +96,34 @@ test("Switch 2 : un jeu .nsp / .xci rangé en Switch 2 quand son nom ou son doss
   assert.equal(recherche.versionSwitch(path.join("D:", "Switch 20 jeux", "Mario.nsp")), "switch");
 });
 
+test("Switch 2 : un dossier extrait avec ExeFS/main et main.npdm est catalogué comme un jeu", async () => {
+  const racine = path.join(tmp, "switch2-extrait");
+  const jeu = path.join(racine, "Jeu extrait");
+  const exefs = path.join(jeu, "exefs");
+  fs.mkdirSync(exefs, { recursive: true });
+  fs.writeFileSync(path.join(exefs, "main"), "executable");
+  fs.writeFileSync(path.join(exefs, "main.npdm"), "metadata");
+
+  const trouves = await recherche.chercher([racine], {});
+  assert.equal(trouves.length, 1);
+  assert.deepEqual(
+    { console: trouves[0].console, nom: trouves[0].nom, dossier: trouves[0].dossier },
+    { console: "switch2", nom: "Jeu extrait", dossier: true }
+  );
+  assert.equal(trouves[0].chemin, jeu);
+});
+
+test("Switch 2 : un dossier sans signature ExeFS complète n'est pas catalogué", async () => {
+  const racine = path.join(tmp, "switch2-incomplet");
+  const jeu = path.join(racine, "Faux jeu");
+  const exefs = path.join(jeu, "exefs");
+  fs.mkdirSync(exefs, { recursive: true });
+  fs.writeFileSync(path.join(exefs, "main"), "executable");
+
+  const trouves = await recherche.chercher([racine], {});
+  assert.equal(trouves.length, 0);
+});
+
 test("Lichii (Switch 2) : préversion GitHub la plus récente, version rapide ou standard", async () => {
   const Module = require("node:module");
   const charger = Module._load;
