@@ -106,7 +106,8 @@ test("les fichiers internes NCA/NRO/NSO ne sont pas catalogués comme des jeux",
   fs.mkdirSync(racine, { recursive: true });
   for (const nom of ["Pokopia.nca", "Homebrew.nro", "module.nso"]) fs.writeFileSync(path.join(racine, nom), "composant");
   const trouves = await recherche.chercher([racine], {});
-  assert.deepEqual(trouves, []);
+  assert.equal(trouves.length, 0);
+  assert.equal(trouves.complet, true);
 });
 
 test("Migration : reclasse Pokopia et retire les composants Switch isolés sans supprimer les fichiers", () => {
@@ -365,6 +366,19 @@ test("xemu : chemins des fichiers système écrits dans xemu.toml, sans toucher 
   assert.doesNotMatch(toml, /flashrom_path/);
   // PS4 : le dossier du jeu donne son eboot.bin à shadPS4.
   assert.equal(emulateurs.ebootDe(path.join(tmp, "jeux", "sous", "CUSA00001")), path.join(tmp, "jeux", "sous", "CUSA00001", "eboot.bin"));
+  assert.equal(emulateurs.EMULATEURS.ps5.exe, "kyty_emulator.exe");
+  assert.deepEqual(emulateurs.EMULATEURS.ps5.args(path.join(tmp, "PPSA00001")), ["--game", path.join(tmp, "PPSA00001")]);
+});
+
+test("la recherche reconnaît les dossiers PS5 extraits et les archives ZArchive", async () => {
+  const d = path.join(tmp, "jeux-ps5");
+  const jeu = path.join(d, "PPSA00001");
+  fs.mkdirSync(path.join(jeu, "sce_sys"), { recursive: true });
+  fs.writeFileSync(path.join(jeu, "eboot.bin"), "elf");
+  fs.writeFileSync(path.join(jeu, "sce_sys", "param.json"), JSON.stringify({ titleId: "PPSA00001" }));
+  fs.writeFileSync(path.join(d, "AutreJeu.zar"), "ZAR");
+  const trouves = await recherche.chercher([d], {});
+  assert.deepEqual(trouves.map(x => [x.console, x.nom]).sort(), [["ps5", "AutreJeu.zar"], ["ps5", "PPSA00001"]]);
 });
 
 test("shadPS4 : modules et polices de la PS4 rangés dans user/", async () => {

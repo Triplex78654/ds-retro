@@ -12,7 +12,7 @@ const PAR_EXTENSION = {
   ".cia": "3ds", ".cci": "3ds", ".cxi": "3ds", ".3dsx": "3ds", ".zcci": "3ds", ".zcxi": "3ds", ".z3dsx": "3ds",
   // NCA/NSO sont des composants internes ; NRO est une application homebrew.
   // Ils ne sont pas présentés comme des jeux dans la bibliothèque.
-  ".nsp": "switch", ".xci": "switch", ".nup": "switch2",
+  ".nsp": "switch", ".xci": "switch", ".nup": "switch2", ".zar": "ps5",
   ".cso": "psp", ".zso": "ps2",
   ".gcm": "gc", ".rvz": "gc", ".wbfs": "gc", ".gcz": "gc", ".wia": "gc",
 };
@@ -180,6 +180,13 @@ async function estJeuPs4(d, noms) {
   return existe(path.join(d, bas.get("sce_sys"), "param.sfo"));
 }
 
+// Un dossier de jeu PS5 extrait : eboot.bin à la racine + sce_sys/param.json.
+async function estJeuPs5(d, noms) {
+  const bas = new Map([...noms].map(n => [n.toLowerCase(), n]));
+  if (!bas.has("eboot.bin") || !bas.has("sce_sys")) return false;
+  return existe(path.join(d, bas.get("sce_sys"), "param.json"));
+}
+
 // Un jeu Switch 2 extrait : ExeFS/main + ExeFS/main.npdm.
 // On conserve le dossier complet comme entrée de bibliothèque ; on ne prétend pas
 // convertir ou fusionner les mises à jour dans le jeu de base.
@@ -211,7 +218,7 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
     try { liste = await fsp.readdir(dossier, { withFileTypes: true }); } catch (e) { return; }
     // Projet de code (dépôt git) : ses fichiers de test ou copies de jeux ne sont pas ta ludothèque.
     if (profondeur > 0 && liste.some(e => e.name === ".git")) return;
-    // Ce dossier est lui-même un jeu PS3 ou PS4 : on le range tel quel, sans fouiller dedans.
+    // Ce dossier est lui-même un jeu PS3, PS4 ou PS5 : on le range tel quel, sans fouiller dedans.
     if (profondeur > 0 && await estJeuPs3(dossier, new Set(liste.map(e => e.name)))) {
       trouves.push({ console: "ps3", chemin: dossier, nom: path.basename(dossier), dossier: true });
       return;
@@ -219,6 +226,10 @@ async function chercher(racines, { sept, progression = () => {}, exclure = [], d
     if (profondeur > 0 && await estJeuPs4(dossier, new Set(liste.map(e => e.name)))) {
       // CUSA…-patch = mise à jour d'un jeu (shadPS4 la prend à côté du jeu), pas un jeu à part. « -app » vient de ftpdump.
       if (!/-patch$/i.test(path.basename(dossier))) trouves.push({ console: "ps4", chemin: dossier, nom: path.basename(dossier).replace(/-app$/i, ""), dossier: true });
+      return;
+    }
+    if (profondeur > 0 && await estJeuPs5(dossier, new Set(liste.map(e => e.name)))) {
+      trouves.push({ console: "ps5", chemin: dossier, nom: path.basename(dossier), dossier: true });
       return;
     }
     // Un dossier ExeFS complet est catalogué comme un seul jeu Switch 2.
