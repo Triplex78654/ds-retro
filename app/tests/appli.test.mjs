@@ -121,7 +121,7 @@ test("Migration : reclasse Pokopia et retire les composants Switch isolés sans 
       { nom: "homebrew.nro", chemin: path.join("D:", "Apps", "homebrew.nro"), dossier: false },
     ],
   };
-  assert.equal(recherche.reclasserBibliotheque(b), 3);
+  assert.equal(recherche.reclasserBibliotheque(b), 4);
   assert.deepEqual(b.switch.map(x => x.nom), ["Mario.nsp"]);
   assert.deepEqual(b.switch2.map(x => x.nom), ["Pokopia.xci"]);
 });
