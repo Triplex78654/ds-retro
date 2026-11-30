@@ -101,6 +101,25 @@ test("Switch 2 : Pokopia est reconnu même sans dossier nommé Switch 2", () => 
   assert.equal(recherche.versionSwitch(path.join("D:", "Jeux", "Pokemon Pokopia.nsp")), "switch2");
 });
 
+test("Switch 2 : Pokopia reste reconnu avec les formats NCA/NRO/NSO", () => {
+  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nca")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nro")), "switch2");
+  assert.equal(recherche.versionSwitch(path.join("D:", "Téléchargements", "Pokopia.nso")), "switch2");
+});
+
+test("Migration : un Pokopia déjà rangé dans Switch est déplacé vers Switch 2", () => {
+  const b = {
+    switch: [
+      { nom: "Pokopia.xci", chemin: path.join("D:", "Téléchargements", "Pokopia.xci"), dossier: false },
+      { nom: "Mario.nsp", chemin: path.join("D:", "Jeux", "Mario.nsp"), dossier: false },
+    ],
+    switch2: [],
+  };
+  assert.equal(recherche.reclasserBibliotheque(b), 1);
+  assert.deepEqual(b.switch.map(x => x.nom), ["Mario.nsp"]);
+  assert.deepEqual(b.switch2.map(x => x.nom), ["Pokopia.xci"]);
+});
+
 test("Switch 2 : un dossier extrait avec ExeFS/main et main.npdm est catalogué comme un jeu", async () => {
   const racine = path.join(tmp, "switch2-extrait");
   const jeu = path.join(racine, "Jeu extrait");
