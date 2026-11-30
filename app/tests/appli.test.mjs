@@ -365,6 +365,8 @@ test("xemu : chemins des fichiers système écrits dans xemu.toml, sans toucher 
   assert.doesNotMatch(toml, /flashrom_path/);
   // PS4 : le dossier du jeu donne son eboot.bin à shadPS4.
   assert.equal(emulateurs.ebootDe(path.join(tmp, "jeux", "sous", "CUSA00001")), path.join(tmp, "jeux", "sous", "CUSA00001", "eboot.bin"));
+  assert.equal(emulateurs.EMULATEURS.ps5.exe, "kyty_emulator.exe");
+  assert.deepEqual(emulateurs.EMULATEURS.ps5.args(path.join(tmp, "PPSA00001")), ["--game", path.join(tmp, "PPSA00001")]);
 });
 
 test("la recherche reconnaît les dossiers PS5 extraits et les archives ZArchive", async () => {
