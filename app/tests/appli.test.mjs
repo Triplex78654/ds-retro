@@ -106,7 +106,8 @@ test("les fichiers internes NCA/NRO/NSO ne sont pas catalogués comme des jeux",
   fs.mkdirSync(racine, { recursive: true });
   for (const nom of ["Pokopia.nca", "Homebrew.nro", "module.nso"]) fs.writeFileSync(path.join(racine, nom), "composant");
   const trouves = await recherche.chercher([racine], {});
-  assert.deepEqual(trouves, []);
+  assert.equal(trouves.length, 0);
+  assert.equal(trouves.complet, true);
 });
 
 test("Migration : reclasse Pokopia et retire les composants Switch isolés sans supprimer les fichiers", () => {
