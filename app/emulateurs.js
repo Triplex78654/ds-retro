@@ -61,6 +61,20 @@ const EMULATEURS = {
       firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch 2 : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
     },
   },
+  "switch2-fritchii": {
+    nom: "Fritchii", source: sourceFritchii, exe: "fritchii.exe",
+    args: jeu => ["-f", "-g", jeu],
+    portable: dir => fs.mkdirSync(path.join(dir, "user"), { recursive: true }),
+    systeme: {
+      cles: { titre: "Clés (prod.keys)", obligatoire: true, aide: "prod.keys et, si tu l'as, title.keys, sortis de ta Switch 2. Un jeu .nup déjà déchiffré n'en a pas besoin.", filtres: [{ name: "Clés Switch", extensions: ["keys"] }], plusieurs: true },
+      firmware: { titre: "Firmware", obligatoire: false, aide: "Le firmware de ta Switch 2 : un .zip ou un dossier de fichiers .nca. La plupart des jeux en ont besoin.", filtres: [{ name: "Firmware (.zip)", extensions: ["zip"] }], dossierPossible: true },
+    },
+  },
+  // Recompia construit une version PC native de Pokopia depuis un dump .nup/.nx.
+  "switch2-recompia": {
+    nom: "Recompia", source: sourceRecompia, exe: "Recompia.exe",
+    args: () => ["--play"], portable: () => {},
+  },
   psp: {
     nom: "PPSSPP", source: () => depuisGithub("hrydgard/ppsspp", /^PPSSPP-v[\d.]+-Windows-x64\.zip$/i), exe: "PPSSPPWindows64.exe",
     args: jeu => ["--fullscreen", "--escape-exit", jeu],
@@ -120,7 +134,7 @@ const EMULATEURS = {
 };
 
 // Émulateurs de la famille Eden (Switch et Switch 2) : mêmes dossiers, mêmes commandes, mêmes mods.
-const FAMILLE_EDEN = new Set(["switch", "switch2", "switch2-eglantine", "switch2-eden"]);
+const FAMILLE_EDEN = new Set(["switch", "switch2", "switch2-eglantine", "switch2-eden", "switch2-fritchii"]);
 const edenLike = c => FAMILLE_EDEN.has(c);
 
 // Modules PS4 que shadPS4 sait utiliser (liste de son guide de démarrage).
@@ -216,8 +230,33 @@ function sourceEglantine() {
 function sourceEdenNX2() {
   return depuisGithub("eden-nx2/eden-nx2", /^eden-windows-x86_64\.zip$/i);
 }
+// Fritchii : version Windows stable publiée par son dépôt officiel.
+function sourceFritchii() {
+  return depuisGithub("Frizti/Fritchii", /^Fritchii-v[\d.]+-Windows-x64\.zip$/i);
+}
+function sourceRecompia() {
+  return depuisGithub("Dittobyte/Recompia", /^Recompia-[\d.]+-windows-x64\.zip$/i);
+}
 
-const dossierDe = c => path.join(app.getPath("userData"), "emulateurs", c);
+const fichierFritchiiChoisi = () => path.join(app.getPath("userData"), "fritchii-exe.txt");
+function cheminFritchiiChoisi() {
+  try {
+    const exe = path.resolve(fs.readFileSync(fichierFritchiiChoisi(), "utf8").trim());
+    return path.basename(exe).toLowerCase() === "fritchii.exe" && fs.statSync(exe).isFile() ? exe : null;
+  } catch (e) { return null; }
+}
+function choisirFritchii(exe) {
+  const cible = path.resolve(String(exe || ""));
+  if (path.basename(cible).toLowerCase() !== "fritchii.exe" || !fs.existsSync(cible) || !fs.statSync(cible).isFile())
+    throw new Error("Choisis le fichier fritchii.exe de ton installation Fritchii");
+  fs.mkdirSync(path.dirname(fichierFritchiiChoisi()), { recursive: true });
+  fs.writeFileSync(fichierFritchiiChoisi(), cible, "utf8");
+  return etat("switch2-fritchii");
+}
+const dossierDe = c => {
+  const choisi = c === "switch2-fritchii" && cheminFritchiiChoisi();
+  return choisi ? path.dirname(choisi) : path.join(app.getPath("userData"), "emulateurs", c);
+};
 function trouver(dossier, nom, profondeur = 0) {
   if (!fs.existsSync(dossier) || profondeur > 3) return null;
   const liste = fs.readdirSync(dossier, { withFileTypes: true });
@@ -225,7 +264,7 @@ function trouver(dossier, nom, profondeur = 0) {
   for (const e of liste) if (e.isDirectory()) { const r = trouver(path.join(dossier, e.name), nom, profondeur + 1); if (r) return r; }
   return null;
 }
-const exeDe = c => EMULATEURS[c] && trouver(dossierDe(c), EMULATEURS[c].exe);
+const exeDe = c => c === "switch2-fritchii" && cheminFritchiiChoisi() || (EMULATEURS[c] && trouver(dossierDe(c), EMULATEURS[c].exe));
 
 function etat(c) {
   const e = EMULATEURS[c];
@@ -233,7 +272,9 @@ function etat(c) {
   let version = null;
   try { version = fs.readFileSync(path.join(dossierDe(c), "version.txt"), "utf8").trim(); } catch (x) {}
   const exe = exeDe(c);
-  return { nom: e.nom, installe: Boolean(version && exe), version, systeme: etatSysteme(c, exe), mods: edenLike(c) ? modsInstalles(c) : null };
+  const externe = c === "switch2-fritchii" && Boolean(cheminFritchiiChoisi());
+  if (externe && !version) version = "installation existante";
+  return { nom: e.nom, installe: Boolean(exe && (version || externe)), version, externe, systeme: etatSysteme(c, exe), mods: edenLike(c) ? modsInstalles(c) : null };
 }
 
 const sept = () => require("7zip-bin").path7za.replace("app.asar", "app.asar.unpacked");
@@ -299,7 +340,7 @@ async function installer(c, progression) {
     fs.cpSync(path.dirname(exe), cible, { recursive: true, force: true });
     e.portable(cible);
     // Reprend l'ancien profil Lichii sans le déplacer ni copier ses caches volumineux.
-    if (c === "switch2-eglantine" || c === "switch2-eden") {
+    if (c === "switch2-eglantine" || c === "switch2-eden" || c === "switch2-fritchii") {
       const ancien = path.join(dossierDe("switch2"), "user"), nouveau = path.join(cible, "user");
       for (const nom of ["keys", "nand", "config", "load", "sdmc"]) {
         const source = path.join(ancien, nom), destination = path.join(nouveau, nom);
@@ -487,14 +528,17 @@ async function importerSysteme(c, quoi, chemins, progression) {
 // ---------- Mods des émulateurs Switch (famille Eden) ----------
 // Un mod = des dossiers exefs / romfs pour un jeu (identifiant à 16 chiffres hexadécimaux).
 // Eden les lit dans user/load/<IDENTIFIANT>/<nom du mod>/.
-const ID_JEU = /^0100[0-9a-f]{12}$/i;
-function dossiersDeMod(racine, profondeur = 0, trouves = []) {
+const ID_JEU = /^(?:0100|0400)[0-9a-f]{12}$/i;
+function dossiersDeMod(racine, profondeur = 0, trouves = [], idParDefaut = null) {
   if (profondeur > 7) return trouves;
   for (const e of fs.readdirSync(racine, { withFileTypes: true })) {
     if (!e.isDirectory()) continue;
     const p = path.join(racine, e.name);
-    if (ID_JEU.test(e.name) && fs.readdirSync(p).some(n => /^(exefs|romfs|cheats)$/i.test(n))) trouves.push({ id: e.name.toUpperCase(), dossier: p });
-    else dossiersDeMod(p, profondeur + 1, trouves);
+    const contenu = fs.readdirSync(p);
+    const aFichiersMod = contenu.some(n => /^(exefs|romfs|cheats)$/i.test(n));
+    if (ID_JEU.test(e.name) && aFichiersMod) trouves.push({ id: e.name.toUpperCase(), dossier: p });
+    else if (idParDefaut && aFichiersMod) trouves.push({ id: idParDefaut, dossier: p });
+    else dossiersDeMod(p, profondeur + 1, trouves, idParDefaut);
   }
   return trouves;
 }
@@ -517,13 +561,14 @@ async function importerMod(c, chemin, progression) {
     progression({ etape: "extraction", texte: "Lecture du mod…" });
     let source = chemin;
     if (fs.statSync(chemin).isFile()) { await extraire(chemin, tmp); source = tmp; }
-    let mods = dossiersDeMod(source);
+    const idParDefaut = /^Pokopia-Button-Icons-Xbox\.zip$/i.test(path.basename(chemin)) ? "0400A3A01EE4C000" : null;
+    let mods = dossiersDeMod(source, 0, [], idParDefaut);
     // Archive dans l'archive (ex. un .7z qui contient le .zip du mod) : on ouvre aussi celles-là.
     if (!mods.length) {
       for (const a of archivesDans(source)) {
         const vers = path.join(tmp, "interne-" + path.basename(a));
         await extraire(a, vers);
-        mods = mods.concat(dossiersDeMod(vers).map(m => ({ ...m, archive: a })));
+        mods = mods.concat(dossiersDeMod(vers, 0, [], idParDefaut).map(m => ({ ...m, archive: a })));
       }
     }
     if (!mods.length) throw new Error("Pas de mod ici : il faut des dossiers exefs ou romfs rangés sous l'identifiant du jeu (0100…)");
@@ -578,7 +623,7 @@ function fichierPrincipalSwitch2(chemin) {
 // Eden NX2 sait résoudre les layouts loose <root>/base et <root>/updates/<version>.
 // Ce qu'on donne à l'émulateur pour un jeu Switch / Switch 2 (et la vue temporaire éventuelle à retirer ensuite).
 function cibleSwitch2(c, cheminJeu, options = {}) {
-  const switch2 = c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden";
+  const switch2 = c === "switch2" || c === "switch2-eglantine" || c === "switch2-eden" || c === "switch2-fritchii";
   // Base Game sans RomFS (seulement exefs) : l'Update extraite est un jeu complet (exefs + romfs) d'une autre build ;
   // Eden NX2 demande alors de lancer l'exefs de l'Update directement (vérifié sur Pokopia).
   if (switch2 && options.miseAJourChemin && !aUnRomfs(cheminJeu)) return { jeu: fichierPrincipalSwitch2(options.miseAJourChemin), vue: null };
@@ -630,15 +675,55 @@ function preparerVueSwitch2(basePath, updatePath, versionCode) {
 
 // Lance le jeu ; renvoie une promesse résolue quand l'émulateur se ferme.
 // options.manette : une manette est branchée (les commandes de l'émulateur suivent).
-const executer = (exe, args) => new Promise((ok, ko) => {
+const executer = (exe, args, ligne) => new Promise((ok, ko) => {
   const p = spawn(exe, args, { cwd: path.dirname(exe), windowsHide: false });
+  for (const flux of [p.stdout, p.stderr]) {
+    if (!flux) continue;
+    if (!ligne) { flux.resume(); continue; }
+    let reste = "";
+    flux.setEncoding("utf8");
+    flux.on("data", morceau => {
+      const morceaux = (reste + morceau).split(/\r?\n/);
+      reste = morceaux.pop();
+      for (const texte of morceaux) if (texte) ligne(texte);
+    });
+    flux.on("end", () => { if (reste) ligne(reste); });
+  }
   p.once("error", ko);
   p.once("exit", code => ok(code));
 });
+
+async function lancerRecompia(exe, dump, options = {}) {
+  if (!/pokopia/i.test(path.basename(dump)) || !/\.(nup|nx)$/i.test(dump))
+    throw new Error("Recompia demande le fichier .nup ou .nx de Pokémon Pokopia.");
+  const dossier = path.dirname(exe), jeu = path.resolve(dump);
+  const stat = fs.statSync(jeu);
+  const signature = { chemin: jeu, taille: stat.size, modifie: stat.mtimeMs };
+  const marqueur = path.join(dossier, "retro-recompia-jeu.json");
+  const programme = path.join(dossier, "pkp.exe");
+  let dejaPrepare = false;
+  try {
+    const ancien = JSON.parse(fs.readFileSync(marqueur, "utf8"));
+    dejaPrepare = fs.existsSync(programme) && ancien.chemin === signature.chemin && ancien.taille === signature.taille && ancien.modifie === signature.modifie;
+  } catch (x) {}
+  if (!dejaPrepare) {
+    if (options.etape) options.etape("Première préparation de Pokopia dans Recompia : compilation du jeu et des shaders…");
+    const code = await executer(exe, ["--set-up", "--dump=" + jeu], texte => {
+      const avancement = texte.match(/^progress\s+[\d.]+\s+(.+)$/i);
+      if (avancement && options.etape) options.etape("Recompia : " + avancement[1]);
+    });
+    if (code !== 0 || !fs.existsSync(programme)) throw new Error("Recompia n’a pas terminé la préparation de Pokopia (code " + code + ").");
+    fs.writeFileSync(marqueur, JSON.stringify(signature, null, 2));
+  }
+  if (options.etape) options.etape(null);
+  return executer(exe, ["--play"]);
+}
+
 async function lancer(c, cheminJeu, options = {}) {
   const e = EMULATEURS[c];
   const exe = exeDe(c);
   if (!exe) throw new Error(e ? e.nom + " n'est pas installé" : "Console inconnue");
+  if (c === "switch2-recompia") return lancerRecompia(exe, cheminJeu, options);
   const { jeu, vue: vueSwitch2 } = cibleSwitch2(c, cheminJeu, options);
   try {
     return await lancerPrepare(c, e, exe, jeu, cheminJeu, options);
@@ -688,4 +773,4 @@ async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   return code;
 }
 
-module.exports = { json, telecharger, extraire, API_GITHUB, dossierDe, exeDe, edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { json, telecharger, extraire, API_GITHUB, dossierDe, exeDe, edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, choisirFritchii, lancer };

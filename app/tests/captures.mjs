@@ -202,7 +202,7 @@ try {
   await evaluer("delete navigator.getGamepads; delete document.hasFocus; dispatchEvent(new Event('gamepaddisconnected')); true");
 
   await rubrique("emulateurs"); await jeton("PCSX2"); await capture("borne-emulateurs");
-  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 11, "les 11 émulateurs sont listés");
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 13, "les 13 émulateurs sont listés");
   await rubrique("jeux");
 
   // Console DS : catalogue comme les autres consoles, puis la fiche lance le jeu dans la console DS.

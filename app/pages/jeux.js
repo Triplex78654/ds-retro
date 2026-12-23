@@ -31,11 +31,11 @@
   };
   for (const [id, c] of Object.entries(CONSOLES)) { c.id = id; c.page = "salon.html?console=" + encodeURIComponent(id); }
   const BIENTOT = [{ id: "gc", nom: "GameCube et Wii", sigle: "GC", support: "minidisque", h: 255, detail: "avec Dolphin" }];
-  const EMULATEURS_SWITCH2 = { "switch2-eglantine": "Églantine", "switch2-eden": "Eden NX2" };
+  const EMULATEURS_SWITCH2 = { "switch2-fritchii": "Fritchii", "switch2-recompia": "Recompia · Pokopia", "switch2-eglantine": "Églantine", "switch2-eden": "Eden NX2" };
   const emulateurId = id => {
     if (id !== "switch2") return id;
     const choix = localStorage.getItem("retro-switch2-emulateur");
-    return EMULATEURS_SWITCH2[choix] ? choix : "switch2-eglantine";
+    return EMULATEURS_SWITCH2[choix] ? choix : "switch2-fritchii";
   };
   const emulateurNom = id => EMULATEURS_SWITCH2[emulateurId(id)] || (CONSOLES[id] && CONSOLES[id].externe) || "";
   const choisirEmulateur = (id, choix) => {

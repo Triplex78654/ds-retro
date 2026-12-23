@@ -138,8 +138,9 @@
     </div>
     <div class="barre" id="barre-emulateur" hidden>
       <label class="choix-emulateur" id="choix-emulateur-switch2" hidden for="moteur-switch2">Émulateur Switch 2
-        <select id="moteur-switch2"><option value="switch2-eglantine">Églantine</option><option value="switch2-eden">Eden NX2</option></select>
+        <select id="moteur-switch2"><option value="switch2-fritchii">Fritchii</option><option value="switch2-recompia">Recompia · Pokopia</option><option value="switch2-eglantine">Églantine</option><option value="switch2-eden">Eden NX2</option></select>
       </label>
+      <button type="button" class="btn" id="choisir-fritchii" hidden>Choisir mon Fritchii</button>
       <button type="button" class="btn principal" id="installer-emulateur" hidden></button>
       <button type="button" class="btn" id="maj-emulateur" hidden></button>
       <p class="statut" id="etat-emulateur" role="status"></p>
@@ -527,7 +528,7 @@
     else if (!r.annule) $("etat-emulateur").textContent = "Import impossible : " + r.erreur + ".";
   }
   // Mods (Switch, Switch 2)
-  const JEUX_CONNUS = { "0100000000010000": "Super Mario Odyssey" };
+  const JEUX_CONNUS = { "0100000000010000": "Super Mario Odyssey", "0400A3A01EE4C000": "Pokémon Pokopia" };
   function dessinerMods(mods) {
     $("mods").hidden = !mods;
     if (!mods) return;
@@ -577,7 +578,7 @@
     // Nouvelle version de l'émulateur : bouton pour mettre à jour (clés, BIOS et sauvegardes gardés).
     if (emulateurPret && retroApp.derniereVersionEmulateur && !verifiee) {
       verifiee = true;
-      retroApp.derniereVersionEmulateur(emulatorId()).then(v => {
+      if (!e.externe) retroApp.derniereVersionEmulateur(emulatorId()).then(v => {
         if (v && e.version && v !== e.version) { $("maj-emulateur").hidden = false; $("maj-emulateur").textContent = "Mettre à jour " + e.nom + " (" + v + ")"; }
       });
     }
@@ -609,6 +610,13 @@
   if (id === "switch2") {
     const choix = $("moteur-switch2");
     $("choix-emulateur-switch2").hidden = false;
+    const choisir = $("choisir-fritchii");
+    choisir.hidden = false;
+    choisir.addEventListener("click", async () => {
+      const r = await retroApp.choisirFritchii();
+      if (r.ok) { R.choisirEmulateur(id, "switch2-fritchii"); choix.value = "switch2-fritchii"; verifiee = false; await majEmulateur(); }
+      else if (!r.annule) $("etat-emulateur").textContent = "Fritchii impossible à sélectionner : " + r.erreur + ".";
+    });
     choix.value = emulatorId();
     choix.addEventListener("change", async () => {
       if (occupe) { choix.value = emulatorId(); return; }

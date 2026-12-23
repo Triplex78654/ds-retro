@@ -46,7 +46,7 @@ function retenirManette(dir) {
   return true;
 }
 // Famille Eden (Switch et Switch 2) : une manette réglée dans l'un sert aux autres tant qu'ils n'ont pas la leur.
-const FAMILLE = ["switch", "switch2", "switch2-eden", "switch2-eglantine"];
+const FAMILLE = ["switch", "switch2", "switch2-eden", "switch2-eglantine", "switch2-fritchii"];
 function manetteDeLaFamille(dir) {
   if (fs.existsSync(fichierManette(dir))) return fichierManette(dir);
   for (const autre of FAMILLE) {
@@ -65,7 +65,8 @@ function reglerCommandes(dir, avecManette) {
   const c = section(sections, "Controls");
   const ecrire = (k, v) => { c.ecrire(k, v); c.ecrire(k + "\\default", "false"); };
   let manette = null;
-  const source = avecManette ? manetteDeLaFamille(dir) : null;
+  // Une manette mémorisée reste prioritaire : la détection peut arriver après le lancement.
+  const source = manetteDeLaFamille(dir);
   if (source) { try { manette = JSON.parse(fs.readFileSync(source, "utf8")); } catch (e) {} }
   if (manette) {
     for (const [k, v] of Object.entries(manette)) ecrire(k, v);

@@ -9,7 +9,7 @@ const FICHIERS_MAX = 20000;
 const EDEN = { dans: ["user/nand/user/save"] };
 // Où chaque émulateur range les sauvegardes, à partir de son dossier. filtre : garder seulement certains chemins.
 const LIEUX = {
-  switch: EDEN, "switch2-eglantine": EDEN, "switch2-eden": EDEN, switch2: EDEN,
+  switch: EDEN, "switch2-eglantine": EDEN, "switch2-eden": EDEN, "switch2-fritchii": EDEN, switch2: EDEN,
   psp: { dans: ["memstick/PSP/SAVEDATA", "memstick/PSP/PPSSPP_STATE"] },
   ps2: { dans: ["memcards", "sstates"] },
   ps3: { dans: ["dev_hdd0/home/00000001/savedata"] },
@@ -19,7 +19,7 @@ const LIEUX = {
   // Azahar garde tout dans AppData : data et extdata = les sauvegardes, le reste = les jeux installés.
   "3ds": { appData: "Azahar", dans: ["sdmc/Nintendo 3DS", "states"], filtre: r => r.startsWith("states/") || /\/(data|extdata)\//.test(r) },
 };
-const NOMS = { switch: "Switch", "switch2-eglantine": "Switch 2 · Églantine", "switch2-eden": "Switch 2 · Eden NX2", switch2: "Switch 2 · Lichii", psp: "PSP", ps2: "PlayStation 2",
+const NOMS = { switch: "Switch", "switch2-eglantine": "Switch 2 · Églantine", "switch2-eden": "Switch 2 · Eden NX2", "switch2-fritchii": "Switch 2 · Fritchii", switch2: "Switch 2 · Lichii", psp: "PSP", ps2: "PlayStation 2",
   ps3: "PlayStation 3", ps4: "PlayStation 4", x360: "Xbox 360", "3ds": "3DS" };
 
 async function parcourir(base, dans, filtre) {

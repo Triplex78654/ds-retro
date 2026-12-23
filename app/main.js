@@ -143,6 +143,14 @@ ipcMain.handle("chemin-dossier", (_e, c) => DOSSIERS[c] || null);
 
 // Émulateurs externes (3DS…)
 ipcMain.handle("emulateur-etat", (_e, c) => emulateurs.etat(String(c)));
+ipcMain.handle("fritchii-choisir", async e => {
+  const { dialog } = require("electron");
+  const f = BrowserWindow.fromWebContents(e.sender);
+  const choix = await dialog.showOpenDialog(f, { title: "Choisis fritchii.exe", properties: ["openFile"], filters: [{ name: "Fritchii", extensions: ["exe"] }] });
+  if (choix.canceled || !choix.filePaths.length) return { ok: false, annule: true };
+  try { return { ok: true, etat: emulateurs.choisirFritchii(choix.filePaths[0]) }; }
+  catch (err) { return { ok: false, erreur: String(err.message || err) }; }
+});
 ipcMain.handle("emulateur-installer", async (e, c) => {
   const envoyer = p => { if (!e.sender.isDestroyed()) e.sender.send("emulateur-progression", p); };
   try { return { ok: true, etat: await emulateurs.installer(String(c), envoyer) }; }
@@ -281,7 +289,7 @@ ipcMain.handle("mod-retirer", (_e, c, id, nom) => {
 });
 ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   c = String(c); nom = String(nom);
-  const emu = c === "switch2" && ["switch2-eglantine", "switch2-eden"].includes(options && options.emulateur) ? options.emulateur : c;
+  const emu = c === "switch2" && ["switch2-eglantine", "switch2-eden", "switch2-fritchii", "switch2-recompia"].includes(options && options.emulateur) ? options.emulateur : c;
   const dossier = DOSSIERS[c];
   if (!dossier || !nom || /[\\/]/.test(nom) || nom.startsWith(".")) return { ok: false, erreur: "Jeu introuvable" };
   let chemin = path.join(dossier, nom), entreeBibliotheque = null;
@@ -294,7 +302,10 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
   if (!require("node:fs").existsSync(chemin)) return { ok: false, erreur: "Ce jeu n'est plus à sa place sur ton PC" };
   // Base Game + Update Switch 2 : Eden NX2 sait appliquer l'Update extraite (ou la lancer seule), on le prend d'office.
   let emuChoisi = emu;
-  if (c === "switch2" && entreeBibliotheque && entreeBibliotheque.miseAJourChemin) emuChoisi = "switch2-eden";
+  if (c === "switch2" && entreeBibliotheque && entreeBibliotheque.miseAJourChemin) {
+    if (emuChoisi === "switch2-recompia") return { ok: false, erreur: "Recompia a besoin d’un fichier Pokopia .nup ou .nx complet, pas d’une mise à jour séparée." };
+    emuChoisi = "switch2-eden";
+  }
   const f = BrowserWindow.fromWebContents(e.sender);
   const envoyer = texte => { if (texte && !e.sender.isDestroyed()) e.sender.send("emulateur-progression", { etape: "lancement", texte }); };
   let reduite = false, info = null;

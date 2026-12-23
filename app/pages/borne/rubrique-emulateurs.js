@@ -34,6 +34,7 @@
         sys.length ? h("ul", { class: "scores" }, sys.map(([quoi, f]) => h("li", { title: f.aide }, h("span", { class: "quoi" }, f.titre, h("small", {}, f.present ? "Ajouté" + (f.detail ? " : " + f.detail : "") : f.obligatoire ? "À ajouter" : "Conseillé")),
           h("button", { type: "button", class: "touche", "data-garde": quoi, disabled: occupe, onclick: () => importer(x.id, quoi, f.dossierSeul) }, f.present ? "Changer" : "Ajouter"),
           f.dossierPossible && !f.dossierSeul ? h("button", { type: "button", class: "touche", "data-garde": quoi + "-dossier", disabled: occupe, title: "Choisir un dossier entier", onclick: () => importer(x.id, quoi, true) }, "Dossier") : null))) : h("p", {}, x.console.formats),
+        x.id === "switch2-fritchii" && window.retroApp ? h("button", { type: "button", class: "touche", "data-garde": "choisir", disabled: occupe, title: "Garde ton installation à toi, avec ses clés et ses sauvegardes", onclick: () => travailler(() => retroApp.choisirFritchii(), "Rétro utilise ton Fritchii.") }, "Choisir mon Fritchii") : null,
         h("a", { class: "touche", "data-garde": "page", href: x.console.page }, "Page " + x.console.nom)];
     },
     gros(b) {
@@ -42,10 +43,11 @@
       if (occupe) return { nom: "Patiente", inactif: true };
       if (!e || !e.installe) return { nom: "Installer", fond: "var(--bleu)", agir: () => installer(b.emu) };
       if (nouvelle(b.emu.id)) return { nom: "Mettre à jour", fond: "var(--bleu)", agir: () => installer(b.emu) };
+      if (e.externe) return { nom: "Prêt", fond: "#1f8f4d", inactif: true };
       return { nom: "Vérifier", fond: "#4a4a57", agir: () => verifier(b.emu.id) };
     },
   });
-  const nouvelle = id => { const e = etats[id], v = nouvelles[id]; return e && e.installe && v && v !== e.version ? v : null; };
+  const nouvelle = id => { const e = etats[id], v = nouvelles[id]; return e && e.installe && !e.externe && v && v !== e.version ? v : null; };
   async function lire() {
     if (window.retroApp) await Promise.all(LISTE.map(async x => { etats[x.id] = await retroApp.emulateurEtat(x.id).catch(() => null); }));
     charge = true; Borne.rafraichir("emulateurs");

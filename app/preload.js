@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("retroApp", {
   ouvrirDossier: c => ipcRenderer.invoke("ouvrir-dossier", String(c)),
   cheminDossier: c => ipcRenderer.invoke("chemin-dossier", String(c)),
   emulateurEtat: c => ipcRenderer.invoke("emulateur-etat", String(c)),
+  choisirFritchii: () => ipcRenderer.invoke("fritchii-choisir"),
   installerEmulateur: c => ipcRenderer.invoke("emulateur-installer", String(c)),
   derniereVersionEmulateur: c => ipcRenderer.invoke("emulateur-derniere-version", String(c)),
   importerSysteme: (c, quoi, enDossier) => ipcRenderer.invoke("systeme-importer", String(c), String(quoi), Boolean(enDossier)),
@@ -17,7 +18,7 @@ contextBridge.exposeInMainWorld("retroApp", {
   retirerMod: (c, id, nom) => ipcRenderer.invoke("mod-retirer", String(c), String(id), String(nom)),
   lancerExterne: (c, nom, options) => ipcRenderer.invoke("lancer-externe", String(c), String(nom), {
     manette: Boolean(options && options.manette),
-    emulateur: options && /^switch2-(eglantine|eden)$/.test(String(options.emulateur)) ? String(options.emulateur) : "",
+    emulateur: options && /^switch2-(eglantine|eden|fritchii|recompia)$/.test(String(options.emulateur)) ? String(options.emulateur) : "",
     // Lettre de chaque touche du clavier (ex. KeyW → « z » en AZERTY), pour régler les touches des émulateurs par position.
     disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v))).map(([k, v]) => [k, String(v)])),
   }),

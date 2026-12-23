@@ -369,9 +369,8 @@ test("Eden : clavier/souris, puis la manette réglée dans Eden est retenue", ()
   assert.match(t, /backend=1/);
   fs.writeFileSync(f, t.replace(/player_0_button_a=.*/, 'player_0_button_a="engine:sdl,port:0,guid:0300,button:1"'));
   assert.equal(eden.reglerCommandes(dir, true).manette, true);
+  // Une manette retenue reste en place même si elle n'est pas encore détectée : elle peut arriver après le lancement.
   eden.reglerCommandes(dir, false);
-  assert.match(fs.readFileSync(f, "utf8"), /player_0_button_a="code:16777220/);
-  eden.reglerCommandes(dir, true);
   assert.match(fs.readFileSync(f, "utf8"), /player_0_button_a="engine:sdl/);
 });
 
@@ -555,8 +554,9 @@ test("Eden : la manette réglée dans un émulateur Switch sert aux autres de la
   const r = eden.reglerCommandes(sw2, true);
   assert.equal(r.manette, true);
   assert.match(fs.readFileSync(path.join(sw2, "user", "config", "qt-config.ini"), "utf8"), /player_0_button_a=.*engine:sdl/);
-  // Sans manette branchée : profil clavier/souris, comme avant.
-  assert.equal(eden.reglerCommandes(sw2, false).manette, false);
+  // Pas encore détectée : la manette retenue reste prioritaire. Fritchii est de la même famille.
+  assert.equal(eden.reglerCommandes(sw2, false).manette, true);
+  assert.equal(eden.reglerCommandes(path.join(racineEmus, "switch2-fritchii"), true).manette, true);
 });
 
 // ---------- Recomps ----------
@@ -708,4 +708,14 @@ test("mises à jour : un testeur prend la plus récente des deux listes, et la v
   assert.equal(V.plusRecente([publique("0.9.0"), essai("0.9.0-borne.2")]).url, "publique");
   assert.equal(V.plusRecente([publique("0.8.14"), essai(null)]).url, "publique");
   assert.equal(V.plusRecente([]), null);
+});
+
+test("Switch 2 : Fritchii et Recompia sont proposés, et un mod Switch 2 (0400…) est reconnu", () => {
+  const e = fs.readFileSync(path.join(import.meta.dirname, "..", "emulateurs.js"), "utf8"), j = fs.readFileSync(path.join(import.meta.dirname, "..", "pages", "jeux.js"), "utf8");
+  const pont = fs.readFileSync(path.join(import.meta.dirname, "..", "preload.js"), "utf8"), principal = fs.readFileSync(path.join(import.meta.dirname, "..", "main.js"), "utf8");
+  for (const id of ["switch2-fritchii", "switch2-recompia"]) {
+    assert.ok(e.includes(`"${id}": {`), id + " installable"); assert.ok(j.includes(`"${id}":`), id + " au choix"); assert.ok(principal.includes(`"${id}"`), id + " lançable");
+  }
+  assert.match(pont, /eglantine\|eden\|fritchii\|recompia/);
+  assert.match(e, /ID_JEU = \/\^\(\?:0100\|0400\)/);
 });
