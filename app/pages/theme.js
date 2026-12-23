@@ -2,46 +2,28 @@
 // pour appliquer l'apparence avant le premier affichage. Tout passe par des variables CSS (theme.css).
 (function () {
   "use strict";
-  const CLE = "retro-theme";
-  const PALETTES = {
-    violet: { nom: "Lavande", couleur: "#978bd0" },
-    bleu: { nom: "Bleu ardoise", couleur: "#7896c4" },
-    rouge: { nom: "Terre cuite", couleur: "#c77f88" },
-    vert: { nom: "Sauge", couleur: "#75a98d" },
-    orange: { nom: "Ambre", couleur: "#c49a68" },
-    rose: { nom: "Rose poudré", couleur: "#b982a2" },
+  const CLE = "retro-borne";
+  // Couleurs de la caisse : fond, deux bandes, enseigne (et son ombre), lettres du nom.
+  const CAISSES = {
+    jaune: { nom: "Jaune", c: ["#ffc31f", "#1b4fd1", "#d3202b", "#d3202b", "#7d0f17", "#ffe04a"] },
+    rouge: { nom: "Rouge", c: ["#d3202b", "#17171c", "#ffc31f", "#1b4fd1", "#0f2e7d", "#ffe04a"] },
+    bleue: { nom: "Bleue", c: ["#1b4fd1", "#ffc31f", "#ffffff", "#d3202b", "#7d0f17", "#ffe04a"] },
+    verte: { nom: "Verte", c: ["#1f8f4d", "#ffc31f", "#17171c", "#17171c", "#000000", "#7dffa1"] },
+    rose: { nom: "Rose", c: ["#ff8fbb", "#6a3fd0", "#ffffff", "#6a3fd0", "#3c2180", "#ffe04a"] },
+    noire: { nom: "Noire", c: ["#33333f", "#d3202b", "#ffc31f", "#d3202b", "#7d0f17", "#ffe04a"] },
   };
-  const FONDS = {
-    japon: { nom: "Pixel Art japonais", description: "Mont Fuji, cerisiers et lanternes", fichier: "fonds/pixel-japonais.png" },
-    gaming: { nom: "Gaming Room", description: "Setup gaming violet et consoles rétro", fichier: "fonds/gaming-room.png" },
-  };
-  // schema : "dark" | "light" | "light dark" (suit Windows). Sombre par défaut : c'est l'identité de Rétro.
-  const DEFAUT = { palette: "violet", perso: "#978bd0", schema: "dark", fond: "japon", lueur: 18, animations: true, taille: 190, accueilRecents: true, accueilStats: true };
+  const DEFAUT = { caisse: "jaune", ecran: true, animations: true, taille: 190 };
 
   const lire = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || "{}") }; } catch (e) { return { ...DEFAUT }; } };
-  const couleurDe = p => (p.palette === "perso" ? p.perso : (PALETTES[p.palette] || PALETTES.violet).couleur);
-  // Texte lisible sur la couleur d'accent (noir sur vert/orange, blanc sur violet/bleu…).
-  function surAccent(hex) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
-    if (!m) return "#fff";
-    const lin = i => { const v = parseInt(m[1].slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    const L = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
-    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? "#0b0a12" : "#fff";
-  }
   function appliquer(p) {
-    const r = document.documentElement;
-    let meta = document.querySelector('meta[name="color-scheme"]');
-    if (!meta) { meta = document.createElement("meta"); meta.name = "color-scheme"; document.head.prepend(meta); }
-    meta.content = ["dark", "light", "light dark"].includes(p.schema) ? p.schema : "dark";
-    const c = couleurDe(p);
-    const fond = FONDS[p.fond] || FONDS.japon;
-    r.style.setProperty("--image-fond", 'url("' + fond.fichier + '")');
-    r.dataset.fond = p.fond in FONDS ? p.fond : "japon";
-    r.style.setProperty("--accent", c);
-    r.style.setProperty("--sur-accent", surAccent(c));
-    r.style.setProperty("--lueur", String(Math.max(0, Math.min(100, Number(p.lueur) || 0)) / 100));
+    const r = document.documentElement, c = (CAISSES[p.caisse] || CAISSES.jaune).c;
+    ["--caisse", "--bande-1", "--bande-2", "--enseigne", "--enseigne-ombre", "--lettres"].forEach((v, i) => r.style.setProperty(v, c[i]));
+    r.style.setProperty("--accent", "#ffc31f");
+    r.style.setProperty("--sur-accent", "#17171c");
+    r.style.setProperty("--lueur", "0");
     r.style.setProperty("--taille-carte", Math.max(140, Math.min(280, Number(p.taille) || 190)) + "px");
     r.dataset.animations = p.animations ? "oui" : "non";
+    r.dataset.ecran = p.ecran ? "oui" : "non";
   }
   function enregistrer(changement) {
     const p = { ...lire(), ...changement };
@@ -51,7 +33,7 @@
   }
   function reinitialiser() { try { localStorage.removeItem(CLE); } catch (e) {} appliquer(lire()); }
 
-  window.RetroTheme = { PALETTES, FONDS, DEFAUT, lire, enregistrer, reinitialiser, couleurDe, surAccent };
+  window.RetroTheme = { CAISSES, DEFAUT, lire, enregistrer, reinitialiser };
   appliquer(lire());
   // Changement fait dans une autre page de l'appli : appliqué tout de suite ici aussi.
   addEventListener("storage", e => { if (e.key === CLE || e.key === null) appliquer(lire()); });
@@ -61,12 +43,12 @@
     if (document.body && document.body.classList.contains("en-jeu")) return;
     const saisie = e.target.closest && e.target.closest("input, textarea, select");
     if (e.ctrlKey && !e.altKey && !e.shiftKey) {
-      const aller = { "1": "accueil.html", "2": "bibliotheque.html", ",": "reglages.html" }[e.key];
+      const aller = { "1": "accueil.html#jeux", "2": "accueil.html#recomps", ",": "reglages.html" }[e.key];
       if (aller) { e.preventDefault(); location.href = aller; return; }
       if (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "f") {
         const champ = document.querySelector("[data-recherche]");
         if (champ) { e.preventDefault(); champ.focus(); champ.select(); }
-        else if (e.key.toLowerCase() === "k") { e.preventDefault(); location.href = "bibliotheque.html"; }
+        else if (e.key.toLowerCase() === "k") { e.preventDefault(); location.href = "accueil.html#jeux"; }
       }
     } else if (e.key === "/" && !saisie) {
       const champ = document.querySelector("[data-recherche]");

@@ -22,7 +22,7 @@
   };
 
   // Actions de chaque console : ce qu'elles font dans le jeu (cibles), touches du clavier par défaut (position physique :
-  // ZQSD en AZERTY = WASD en QWERTY) et boutons de manette par défaut. Chaque joueur peut les changer (Paramètres › Commandes).
+  // ZQSD en AZERTY = WASD en QWERTY) et boutons de manette par défaut. Chaque joueur peut les changer (Réglages › Commandes).
   // Une cible "stick:<g|d>:<x|y>:<+1|-1>" pousse un stick à fond. Les sticks de la manette restent analogiques (stickG / stickD).
   const act = (id, nom, cibles, clavier = [], manette = []) => ({ id, nom, cibles, clavier, manette });
   const directions = (clavier, avecStick) => [
@@ -138,7 +138,7 @@
   function resume(consoleId) {
     const echapper = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
     const parties = actions(consoleId).filter(a => a.clavier.length).map(a => a.clavier.map(t => "<kbd>" + echapper(nomTouche(t)) + "</kbd>").join("") + " " + echapper(a.nom));
-    return "Clavier : " + parties.join(" · ") + ". Manette : sticks pour bouger. Tout se change dans Paramètres › Commandes.";
+    return "Clavier : " + parties.join(" · ") + ". Manette : sticks pour bouger. Tout se change dans Réglages › Commandes.";
   }
 
   let profil = null, actif = false, pistolet = false;

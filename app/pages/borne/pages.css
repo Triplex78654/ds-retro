@@ -1,0 +1,92 @@
+/* Pages à lire (réglages, page d'une console, partie) : même meuble, contenu posé sur le cadre noir de l'écran. Chargé en dernier. */
+:root {
+  --fond: #17171c; --fond-2: #202028; --fond-3: #2d2d38; --fond-survol: #3a3a46;
+  --bord: rgb(255 255 255 / .12); --bord-fort: rgb(255 255 255 / .3);
+  --texte: #fff; --texte-2: #d0d0dc; --accent-texte: #ffd76a; --accent-doux: rgb(255 195 31 / .16); --accent-bord: rgb(255 195 31 / .6);
+  --pret: #7dffa1; --alerte: #ffcf6b; --erreur: #ffb3b6;
+  --ombre: none; --halo: none; --rayon: 14px; --rayon-s: 8px;
+  --police: var(--texte-borne); --police-titre: var(--titre-borne); --police-logo: var(--titre-borne);
+}
+body { min-height: 100vh; font-size: 16px; line-height: 1.45; background: linear-gradient(98deg, var(--bande-1) 0 2.4%, var(--caisse) 2.4% 3.6%, var(--bande-2) 3.6% 6%, var(--caisse) 6% 94%, var(--bande-2) 94% 96.4%, var(--caisse) 96.4% 97.6%, var(--bande-1) 97.6%) fixed; }
+h1, h2, h3 { font-weight: 400; letter-spacing: 0; line-height: 1.15; text-wrap: balance; }
+small, .statut, .message, .ligne small, .liste li small, .systeme li small, .carte small { font-size: 14px !important; }
+.btn, button.btn, .systeme button { min-height: 44px; font: 700 16px/1.1 var(--texte-borne); background: #3a3a46; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+.btn:hover, .systeme button:hover { background: #4a4a57; }
+.btn.principal, button.btn.principal { background: var(--jaune); color: var(--encre); }
+.btn.principal:hover { background: var(--jaune-vif); }
+.btn.principal.grand { background: var(--rouge); color: #fff; font: 400 20px/1.1 var(--titre-borne); min-height: 56px; }
+.btn.principal.grand:hover { background: #b51822; }
+.btn.danger { color: #ffb3b6; }
+.btn.arme { background: var(--rouge); color: #fff; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+kbd { font-size: 14px; padding: 3px 7px; color: #fff; }
+select, input[type="text"], input[type="search"], input[type="url"] { min-height: 44px; font: 500 16px/1.2 var(--texte-borne); background: #0f0f14; color: #fff; border: 2px solid #5b5b6d; border-radius: 8px; }
+.badge { font: 700 14px/1 var(--texte-borne); letter-spacing: 0; padding: 6px 10px; backdrop-filter: none; }
+.panneau { border: 0; box-shadow: none; }
+
+/* Réglages */
+body.page-reglages { display: flex; flex-direction: column; }
+.page-reglages .mise-en-page { flex: 1; width: 86%; max-width: none; margin: 8px auto 0; padding: 26px 32px 32px; background: var(--cadre); color: #fff; gap: 28px; }
+.page-reglages .rubriques { position: sticky; bottom: 0; z-index: 10; }
+.sommaire { top: 24px; }
+.sommaire h1 { margin-left: 0; font-size: 26px; color: var(--jaune-vif); }
+.sommaire a { min-height: 44px; display: flex; align-items: center; font-size: 16px; color: #d0d0dc; }
+.sommaire a.actif { background: var(--jaune); color: var(--encre); box-shadow: none; }
+section.panneau { scroll-margin-top: 20px; }
+section h2 { font-size: 22px; color: var(--jaune-vif); }
+section h3 { font-size: 17px; }
+.ligne { border-top: 2px dotted var(--pointille); }
+.ligne strong { font-size: 16px; font-weight: 600; }
+.ligne:has(> input[type="checkbox"]) { min-height: 44px; }
+.palette { font-size: 16px; font-weight: 600; }
+.palette i { box-shadow: none; background: linear-gradient(98deg, var(--b1) 0 14%, var(--c) 14% 22%, var(--b2) 22% 34%, var(--c) 34%); border: 3px solid var(--bord-noir); }
+.palette i::after { content: ""; display: block; height: 12px; background: var(--e); }
+.liste li, .commandes details { background: var(--fond-3); border: 0; border-radius: 10px; }
+.commandes table { min-width: 34rem; } .contenu-touches { overflow-x: auto; }
+.commandes summary, .faq summary { min-height: 28px; font-weight: 700; }
+table.touches, .commandes p { font-size: 16px; }
+table.touches thead th { font-size: 14px; }
+.lien-touche { font-size: 15px; background: #17171c; }
+.boutons-manette span { font-size: 14px; }
+.voyant, .ok .voyant, .present .voyant, .manque .voyant { box-shadow: none; }
+
+/* Page d'une console et partie */
+.page-console .marquise #titre { margin: 0; font: 700 18px/1.2 var(--texte-borne); }
+.page-console .marquise label.volume { color: #fff; font-size: 16px; }
+.page-console { grid-template-rows: auto minmax(0, 1fr) auto; }
+.page-console main { margin: 8px 7% 0; background: var(--cadre); color: #fff; }
+.catalogue { padding: 0 32px 28px; scrollbar-color: var(--jaune) transparent; }
+.entete-console { margin-top: 26px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.entete-console h2 { font-size: 32px; color: var(--jaune-vif); }
+.visuel-console { background: #141a4a; border-radius: 22px / 18px; }
+.systeme { background: var(--fond-2); border-radius: 14px; }
+.systeme > p, .aide-externe, .liens-personnels p, .lien-vide, .actions-mods, .barre p { font-size: 15px !important; }
+.systeme li { border: 0; border-radius: 10px; }
+.systeme li strong { font-size: 16px; }
+.carte { border: 3px solid transparent; border-radius: 14px; background: var(--fond-3); }
+.carte:hover, .carte:focus-visible { border-color: var(--jaune); box-shadow: none; }
+.carte .titre-jeu { font-size: 16px; }
+.jaquette { background: radial-gradient(120% 90% at 50% 100%, hsl(var(--h, 260) 45% 30%), hsl(var(--h, 260) 35% 13%) 72%); }
+.jaquette::after { background: var(--bord-noir); }
+.etiquette { font-family: var(--titre-borne) !important; font-weight: 400 !important; }
+.filtre[aria-pressed="true"] { background: var(--jaune); color: var(--encre); }
+dialog.fenetre { border: 8px solid var(--bord-noir); border-radius: 20px; background: var(--plateau); box-shadow: 0 0 0 5px var(--jaune); }
+dialog.fenetre::backdrop { background: rgb(8 8 12 / .75); backdrop-filter: none; }
+.fiche-reglages, .liens-personnels, .ajout-lien { border: 0; background: rgb(0 0 0 / .25); }
+.fermer { width: 44px !important; height: 44px !important; padding: 0 !important; }
+/* En jeu : l'image du jeu devient l'écran de la borne. */
+body.en-jeu .rubriques { display: none; }
+body.en-jeu main { margin-bottom: 0; padding: 6px; }
+.scene { padding: 10px; background: none; }
+.tele { width: min(100%, calc((100vh - 190px) * 4 / 3)); margin-inline: auto; border: 0; border-radius: 26px / 22px; box-shadow: none; }
+:root[data-ecran="oui"] .tele::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(120% 130% at 50% 50%, transparent 70%, rgb(0 0 0 / .45)); }
+.pause { background: rgb(8 8 12 / .86); backdrop-filter: none; }
+.pause h2 { font: 400 34px/1 var(--titre-borne); color: var(--jaune-vif); }
+.pause small, .aide { font-size: 15px; color: #d0d0dc; }
+
+@media (max-width: 860px) {
+  .page-reglages .mise-en-page { width: auto; margin: 8px 0 0; padding: 18px; grid-template-columns: minmax(0, 1fr); }
+  .page-console main { margin-inline: 0; } .catalogue { padding-inline: 16px; }
+  .sommaire { position: static; display: flex; flex-wrap: wrap; }
+}
+@media (pointer: coarse) { .btn, button, select { min-height: 44px; } }

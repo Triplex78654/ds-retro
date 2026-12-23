@@ -131,6 +131,17 @@
     return j === 1 ? "hier" : "il y a " + j + " jours";
   };
 
+  // ---------- Parties : date et durée, par jeu (sur ce PC). Moins de 20 s : un essai, pas une partie. ----------
+  const lireParties = () => { try { const v = JSON.parse(localStorage.getItem("retro-parties") || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+  const parties = k => { const l = lireParties()[k]; return Array.isArray(l) ? l : []; };
+  function noterPartie(k, date, duree) {
+    if (!(duree >= 20000)) return;
+    const p = lireParties();
+    p[k] = [{ date, duree }].concat(parties(k)).slice(0, 20);
+    const cles = Object.keys(p).sort((a, b) => p[b][0].date - p[a][0].date).slice(0, 300);
+    try { localStorage.setItem("retro-parties", JSON.stringify(Object.fromEntries(cles.map(c => [c, p[c]])))); } catch (e) {}
+  }
+
   // ---------- Carte d'un jeu ----------
   function carte(j, { sousTitre } = {}) {
     const C = CONSOLES[j.console];
@@ -229,7 +240,7 @@
   window.RetroJeux = {
     CONSOLES, BIENTOT, db, nomLisible, teinte, initiales, cle, accepte, taille, provenance,
     EMULATEURS_SWITCH2, emulateurId, emulateurNom, choisirEmulateur,
-    jeuxDuDossier, lister, listerTout, favoris, estFavori, basculerFavori, recents, noterLancement, lancements, dernierLancement, ilYA,
+    jeuxDuDossier, lister, listerTout, favoris, estFavori, basculerFavori, recents, noterLancement, lancements, dernierLancement, ilYA, parties, noterPartie,
     carte, lienFiche, deplacer, navigation, boutonMaj,
   };
 })();

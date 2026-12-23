@@ -4,246 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<script src="theme.js"></script>
 <title>Rétro</title>
-<link rel="stylesheet" href="console/styles/00-polices.css">
-<link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="supports.css">
-<style>
-  main { padding: 8px 40px 40px; max-width: 1500px; margin: 0 auto; }
-  /* Bandeau de présentation */
-  .hero {
-    position: relative; overflow: hidden; display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center;
-    margin-top: 22px; padding: 38px 40px; border-radius: 26px; border: 1px solid var(--bord);
-    background:
-      radial-gradient(600px 300px at 100% 0%, color-mix(in oklab, var(--accent) calc(var(--lueur) * 45%), transparent), transparent 70%),
-      linear-gradient(135deg, var(--fond-2), color-mix(in oklab, var(--fond-2), var(--accent) 6%));
-    box-shadow: var(--ombre);
-  }
-  .hero::after { /* grille de lumière discrète */
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--lueur) * .5);
-    background-image: linear-gradient(var(--bord) 1px, transparent 1px), linear-gradient(90deg, var(--bord) 1px, transparent 1px);
-    background-size: 36px 36px; mask-image: radial-gradient(500px 260px at 90% 10%, #000, transparent 70%);
-  }
-  .hero h1 { margin: 0; font: 600 clamp(44px, 6vw, 78px)/.95 var(--police-logo); letter-spacing: 1px; }
-  .hero h1 span { color: var(--accent); text-shadow: var(--halo); }
-  .hero p { margin: 14px 0 22px; color: var(--texte-2); font-size: 17px; max-width: 46ch; }
-  .hero .actions { display: flex; flex-wrap: wrap; gap: 10px; position: relative; z-index: 1; }
-  .hero .reprendre small { display: block; font-weight: 400; font-size: 12px; opacity: .85; margin-top: 3px; }
-  .stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .stat { padding: 16px 18px; border-radius: var(--rayon); background: color-mix(in oklab, var(--fond) 55%, transparent); border: 1px solid var(--bord); backdrop-filter: blur(8px); }
-  .stat b { display: block; font: 650 30px/1.1 var(--police-titre); }
-  .stat span { color: var(--texte-2); font-size: 13px; }
-  .recherche-auto { position: relative; z-index: 1; margin-top: 16px; }
-  /* Consoles */
-  .rangee { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-  .console {
-    position: relative; display: grid; grid-template-rows: 150px auto; text-align: left;
-    background: var(--fond-2); border: 1px solid var(--bord); border-radius: var(--rayon);
-    padding: 0; overflow: hidden; color: inherit; font: inherit; cursor: pointer;
-    transition: border-color .2s, box-shadow .25s, translate .25s var(--courbe);
-  }
-  .console:hover, .console:focus-visible { border-color: hsl(var(--h) 70% 60% / .7); box-shadow: 0 0 calc(30px * var(--lueur)) hsl(var(--h) 80% 55% / calc(var(--lueur) * .5)), var(--ombre); outline: none; }
-  @media (prefers-reduced-motion: no-preference) { :root[data-animations="oui"] .console:is(:hover, :focus-visible) { translate: 0 -4px; } }
-  .console[aria-disabled="true"] { cursor: default; opacity: .5; }
-  .console[aria-disabled="true"]:hover { translate: none; box-shadow: none; border-color: var(--bord); }
-  .visuel { position: relative; display: grid; place-items: end center; overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, hsl(var(--h) 50% 28%), hsl(var(--h) 35% 11%) 70%); }
-  .visuel svg { width: 82%; height: 122px; margin-bottom: 8px; filter: drop-shadow(0 10px 12px rgb(0 0 0 / .5)); transition: transform .25s var(--courbe); }
-  @media (prefers-reduced-motion: no-preference) { :root[data-animations="oui"] .console:is(:hover, :focus-visible) .visuel svg { transform: translateY(-4px) scale(1.04); } }
-  .infos { padding: 13px 15px 15px; display: grid; gap: 3px; }
-  .infos strong { font-size: 16px; }
-  .infos small { color: var(--texte-2); font-size: 12.5px; }
-  .console .badge { position: absolute; top: 10px; right: 10px; }
-  /* Accès rapides */
-  .rapides { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-  .rapide { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; text-align: left; padding: 14px 16px; border-radius: var(--rayon); }
-  .rapide i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-doux); color: var(--accent-texte); font-style: normal; font-size: 18px; }
-  .rapide small { display: block; color: var(--texte-2); font-weight: 400; font-size: 12px; margin-top: 3px; line-height: 1.3; }
-  footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 40px 22px; color: var(--texte-2); font-size: 13px; max-width: 1500px; margin: 0 auto; }
-  footer .maj { display: flex; align-items: center; gap: 10px; }
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; padding: 28px; } main { padding: 8px 18px 30px; } footer { padding: 14px 18px 20px; } }
-</style>
-<link rel="stylesheet" href="refonte.css">
+<link rel="stylesheet" href="borne/borne.css">
+<link rel="stylesheet" href="borne/accueil.css">
+<script src="theme.js"></script>
 </head>
-<body>
-<header class="barre-app">
-  <a class="logo" href="accueil.html">Rétro</a>
-  <nav class="nav-app" aria-label="Navigation principale">
-    <a href="accueil.html" aria-current="page">Accueil</a>
-    <a href="bibliotheque.html">Bibliothèque</a>
-    <a href="reglages.html">Paramètres</a>
-  </nav>
-  <span class="espace"></span>
-  <form class="champ-recherche" action="bibliotheque.html" role="search">
+<body class="caisse">
+<header class="marquise"><div>
+  <span class="cote"><span id="manette-etat">Pas de manette branchée</span></span>
+  <h1 class="enseigne">Rétro</h1>
+  <span class="cote">
     <label class="masque" for="q">Chercher un jeu</label>
-    <input id="q" name="q" type="search" placeholder="Chercher un jeu…" autocomplete="off" data-recherche>
-    <kbd>Ctrl K</kbd>
-  </form>
-</header>
-<main>
-  <section class="hero apparait" aria-labelledby="titre-hero">
-    <div>
-      <h1 id="titre-hero">Rétro<span>.</span></h1>
-      <p>Toutes tes consoles dans une seule appli. Tes jeux restent sur ton PC, Rétro les trouve, les range et les lance.</p>
-      <div class="actions" id="actions-hero">
-        <a class="btn principal grand" href="bibliotheque.html" id="cta">Ouvrir la bibliothèque</a>
-        <a class="btn grand" href="#consoles">Choisir une console</a>
-      </div>
-      <p class="statut recherche-auto" id="resultat-recherche" role="status" hidden></p>
-    </div>
-    <div class="stats" id="stats" aria-label="Ta collection"></div>
-  </section>
+    <input class="pilule" id="q" type="search" placeholder="Chercher un jeu" autocomplete="off" spellcheck="false" data-recherche>
+    <button type="button" class="pilule principal" id="maj" hidden></button>
+  </span>
+</div></header>
 
-  <section id="bloc-recents" hidden aria-labelledby="titre-recents">
-    <h2 class="titre-section" id="titre-recents">Reprendre <small>tes derniers jeux lancés</small><a href="bibliotheque.html?tri=recents">Tout voir</a></h2>
-    <ul class="grille-jeux" id="recents"></ul>
-  </section>
-
-  <section id="consoles" aria-labelledby="titre-consoles">
-    <h2 class="titre-section" id="titre-consoles">Consoles <small id="resume-consoles"></small></h2>
-    <div class="rangee" id="disponibles"></div>
-  </section>
-
-  <section aria-labelledby="titre-rapides" id="bloc-rapides">
-    <h2 class="titre-section" id="titre-rapides">Accès rapides</h2>
-    <div class="rapides">
-      <button type="button" class="btn panneau rapide" id="chercher" hidden><i aria-hidden="true">＋</i><span>Ajouter un dossier de jeux<small>Il sera fouillé à chaque recherche</small></span></button>
-      <button type="button" class="btn panneau rapide" id="relancer" hidden><i aria-hidden="true">⟳</i><span>Chercher mes jeux maintenant<small>Rétro fouille aussi ton PC tout seul</small></span></button>
-      <a class="btn panneau rapide" href="bibliotheque.html?favoris=1"><i aria-hidden="true">★</i><span>Mes favoris<small>Les jeux marqués d'une étoile</small></span></a>
-      <a class="btn panneau rapide" href="reglages.html#apparence"><i aria-hidden="true">◐</i><span>Personnaliser Rétro<small>Thème, couleurs, animations</small></span></a>
-      <a class="btn panneau rapide" href="reglages.html#manettes"><i aria-hidden="true">◎</i><span>Manettes et commandes<small>Tester ta manette, voir les touches</small></span></a>
-    </div>
-  </section>
-
-  <section aria-labelledby="titre-bientot">
-    <h2 class="titre-section" id="titre-bientot">Bientôt</h2>
-    <div class="rangee" id="bientot"></div>
-  </section>
+<main class="ecran" aria-label="L'écran de la borne">
+  <div class="tube" id="tube">
+    <svg id="scene" viewBox="0 0 1100 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <section class="fiche-ecran gauche" id="gauche" aria-live="polite"></section>
+    <div id="milieu" style="display: contents"></div>
+    <section class="fiche-ecran droite" id="droite" aria-label="Détails"></section>
+  </div>
 </main>
-<footer>
-  <span>Flèches ou manette pour choisir · <kbd>Entrée</kbd> ou <kbd>A</kbd> pour valider · <kbd>Ctrl</kbd> <kbd>,</kbd> Paramètres</span>
-  <span class="maj"><span id="version"></span> <button type="button" class="btn" id="maj" hidden>Chercher une mise à jour</button></span>
-</footer>
+
+<section class="panneau-borne" aria-label="Le panneau de commandes">
+  <svg class="moquette" aria-hidden="true"><defs><pattern id="moquette" width="190" height="150" patternUnits="userSpaceOnUse"><path d="M14 30q12-18 24 0t24 0" fill="none" stroke="#1b4fd1" stroke-width="7" stroke-linecap="round"/><path d="M120 18l22 12-22 14z" fill="#d3202b"/><circle cx="92" cy="86" r="11" fill="none" stroke="#ffc31f" stroke-width="6"/><path d="M26 104l26-10" stroke="#d3202b" stroke-width="7" stroke-linecap="round"/><path d="M150 92h22v22h-22z" fill="#1b4fd1" transform="rotate(20 161 103)"/><path d="M100 132l24 6" stroke="#ffc31f" stroke-width="7" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#moquette)" opacity=".42"/></svg>
+  <div class="levier" id="levier">
+    <button type="button" class="rond" id="avant" aria-label="Choix précédent">LT</button>
+    <svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="100" rx="46" ry="15" fill="#0b0b0f"/><ellipse cx="60" cy="97" rx="34" ry="10" fill="#4a4a57"/><g class="manche"><rect x="54" y="42" width="12" height="56" rx="6" fill="#c9cad3"/><circle cx="60" cy="32" r="25" fill="#d3202b"/><circle cx="52" cy="24" r="7" fill="#ff8a8f"/></g></svg>
+    <button type="button" class="rond" id="apres" aria-label="Choix suivant">RT</button>
+    <div class="plaque"><strong id="plaque-nom"></strong><span id="plaque-detail"></span><select id="plaque" aria-label="Console"></select></div>
+  </div>
+  <ul class="boutons" id="boutons" aria-label="Choix"></ul>
+  <button type="button" class="gros" id="gros">Jouer</button>
+</section>
+
+<nav class="rubriques" aria-label="Rubriques">
+  <span class="touche-manette" aria-hidden="true">LB</span>
+  <a href="#jeux">Jeux</a>
+  <a href="#recomps">Recomps</a>
+  <a href="#sauvegardes">Sauvegardes</a>
+  <a href="#manettes">Manettes</a>
+  <a href="#emulateurs">Émulateurs</a>
+  <a href="reglages.html">Réglages</a>
+  <span class="touche-manette" aria-hidden="true">RB</span>
+</nav>
+
+<dialog class="boite" id="boite" aria-labelledby="boite-titre"></dialog>
 <script src="jeux.js"></script>
-<script src="consoles-dessins.js"></script>
-<script>
-(function () {
-  "use strict";
-  const R = RetroJeux, $ = x => document.getElementById(x);
-  const prefs = RetroTheme.lire();
-  const NOMS = Object.fromEntries(Object.values(R.CONSOLES).map(c => [c.id, c.nom]));
-
-  // ---------- Tuiles des consoles ----------
-  const tuiles = {};
-  function tuile(c, i) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "console apparait";
-    b.style.setProperty("--h", c.h); b.style.setProperty("--t", c.h); b.style.setProperty("--i", i);
-    b.innerHTML = '<div class="visuel"></div><div class="infos"><strong></strong><small class="detail"></small><small class="emu"></small></div><span class="badge"></span>';
-    b.querySelector(".visuel").innerHTML = RetroDessins.console(c.id); // SVG fixe de consoles-dessins.js
-    b.querySelector("strong").textContent = c.nom;
-    b.querySelector(".detail").textContent = c.detail || (c.externe ? "avec " + c.externe : "jeux dans l'appli") + (c.annee ? " · " + c.annee : "");
-    const badge = b.querySelector(".badge");
-    if (c.page) { badge.textContent = "Prête"; badge.classList.add("pret"); b.addEventListener("click", () => { location.href = c.page; }); }
-    else { badge.textContent = "Bientôt"; b.setAttribute("aria-disabled", "true"); }
-    tuiles[c.id] = b;
-    return b;
-  }
-  const disponibles = Object.values(R.CONSOLES);
-  disponibles.forEach((c, i) => $("disponibles").appendChild(tuile(c, i)));
-  R.BIENTOT.forEach((c, i) => $("bientot").appendChild(tuile(c, i)));
-  $("disponibles").querySelector(".console").focus({ preventScroll: true });
-
-  // ---------- Collection : nombre de jeux par console, récents, statistiques (données réelles du PC) ----------
-  async function collection() {
-    const tous = await R.listerTout();
-    const par = {};
-    for (const j of tous) par[j.console] = (par[j.console] || 0) + 1;
-    for (const c of Object.values(R.CONSOLES)) {
-      const n = par[c.id] || 0, b = tuiles[c.id], badge = b.querySelector(".badge");
-      badge.className = "badge " + (n ? "accent" : "");
-      badge.textContent = n ? n + (n > 1 ? " jeux" : " jeu") : "Aucun jeu";
-      b.setAttribute("aria-label", c.nom + ", " + badge.textContent);
-    }
-    const consolesAvecJeux = Object.keys(par).length;
-    $("resume-consoles").textContent = consolesAvecJeux ? consolesAvecJeux + " avec des jeux sur ton PC" : "";
-
-    // Jeux récents qui sont encore sur le PC
-    const parCle = new Map(tous.map(j => [R.cle(j), j]));
-    const recents = R.recents().filter(r => parCle.has(r.cle)).slice(0, 6);
-    $("bloc-recents").hidden = !prefs.accueilRecents || !recents.length;
-    const ul = $("recents"); ul.innerHTML = "";
-    recents.forEach((r, i) => {
-      const j = parCle.get(r.cle), li = document.createElement("li"); li.className = "jeu apparait"; li.style.setProperty("--i", i);
-      const c = R.carte(j, { sousTitre: NOMS[j.console] + " · " + R.ilYA(r.date) });
-      c.addEventListener("click", () => { location.href = R.lienFiche(j); });
-      li.appendChild(c); ul.appendChild(li);
-    });
-    if (recents.length) {
-      const j = parCle.get(recents[0].cle), cta = $("cta");
-      cta.href = R.lienFiche(j); cta.classList.add("reprendre");
-      cta.innerHTML = "<span>▶ Reprendre<small></small></span>";
-      cta.querySelector("small").textContent = R.nomLisible(j.nom) + " · " + NOMS[j.console];
-    }
-
-    // Statistiques : seulement ce qui est réellement mesuré sur ce PC.
-    const stats = $("stats"); stats.innerHTML = "";
-    stats.hidden = !prefs.accueilStats;
-    const ajouter = (valeur, texte) => { const d = document.createElement("div"); d.className = "stat"; d.innerHTML = "<b></b><span></span>"; d.querySelector("b").textContent = valeur; d.querySelector("span").textContent = texte; stats.appendChild(d); };
-    ajouter(tous.length, tous.length > 1 ? "jeux détectés" : "jeu détecté");
-    ajouter(consolesAvecJeux + " / " + Object.keys(R.CONSOLES).length, "consoles avec des jeux");
-    ajouter(R.favoris().size, "favoris");
-    ajouter(R.lancements(), "parties lancées");
-  }
-  collection();
-
-  // État des émulateurs Windows (installé, version) sous chaque console concernée.
-  if (window.retroApp) for (const c of Object.values(R.CONSOLES).filter(c => c.externe)) {
-    retroApp.emulateurEtat(c.id).then(e => {
-      const t = tuiles[c.id] && tuiles[c.id].querySelector(".emu");
-      if (t && e) t.textContent = e.installe ? "✓ " + e.nom + " " + (e.version || "") + " installé" : e.nom + " s'installe au premier jeu";
-    }).catch(() => {});
-  }
-
-  R.navigation(".console:not([aria-disabled]), .carte, .rapide:not([hidden]), .hero .btn", { actif: () => !document.activeElement.matches("input") });
-
-  // ---------- Recherche automatique des jeux ----------
-  if (window.retroApp && retroApp.chercherJeux) {
-    const texte = $("resultat-recherche");
-    texte.hidden = false; $("chercher").hidden = false; $("relancer").hidden = false;
-    texte.textContent = "Rétro cherche et range tes jeux tout seul.";
-    const resume = r => {
-      if (!r.ok) return "Recherche impossible : " + r.erreur;
-      const parties = Object.entries(r.ajoutes || {}).filter(([c]) => NOMS[c]).map(([c, n]) => n + " " + NOMS[c]);
-      let t = parties.length ? "Nouveaux jeux rangés : " + parties.join(", ") + "." : r.trouves ? r.trouves + " jeux trouvés sur ton PC, tous rangés dans leur console." : "Aucun jeu trouvé pour l'instant : ajoute le dossier où ils sont.";
-      const gc = (r.ajoutes || {}).gc || 0;
-      if (gc) t += " " + gc + " jeu(x) GameCube / Wii gardés pour plus tard.";
-      return t;
-    };
-    const enCours = t => { texte.classList.remove("erreur"); texte.innerHTML = '<span class="tourne" aria-hidden="true"></span><span></span>'; texte.lastChild.textContent = t; };
-    retroApp.surRecherche(p => {
-      if (p.etape !== "fini") return enCours("Je cherche tes jeux… " + (p.texte || "").replace(/^Recherche… /, ""));
-      texte.textContent = p.resultat ? resume(p.resultat) : p.texte;
-      texte.classList.toggle("erreur", Boolean(p.resultat && !p.resultat.ok));
-      if (p.resultat && p.resultat.ok) collection();
-    });
-    retroApp.rechercheEtat().then(e => { if (e.enCours) enCours("Je cherche tes jeux…"); });
-    $("chercher").addEventListener("click", async () => {
-      $("chercher").disabled = true;
-      const r = await retroApp.chercherJeux();
-      $("chercher").disabled = false;
-      if (!r.annule) { texte.textContent = resume(r) + " Ce dossier sera fouillé à chaque fois."; collection(); }
-    });
-    $("relancer").addEventListener("click", async () => {
-      $("relancer").disabled = true; enCours("Je cherche tes jeux…");
-      const r = await retroApp.relancerRecherche();
-      $("relancer").disabled = false; texte.textContent = resume(r); collection();
-    });
-  }
-  if (window.retroApp) retroApp.version().then(v => { $("version").textContent = "Rétro " + v; });
-  R.boutonMaj($("maj"));
-  addEventListener("focus", collection);
-})();
-</script>
+<script src="borne/dessins.js"></script>
+<script src="borne/borne.js"></script>
+<script src="borne/moteur-recomps.js"></script>
+<script src="borne/rubrique-jeux.js"></script>
+<script src="borne/rubrique-recomps.js"></script>
+<script src="borne/rubrique-sauvegardes.js"></script>
+<script src="borne/rubrique-manettes.js"></script>
+<script src="borne/rubrique-emulateurs.js"></script>
+<script>Borne.demarrer();</script>
 </body>
 </html>

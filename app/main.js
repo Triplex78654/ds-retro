@@ -1,5 +1,5 @@
 // Appli Rétro (Windows) : une fenêtre, un serveur local, et la console servie comme dans l'Activité.
-const { app, BrowserWindow, shell, ipcMain, session } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, session, screen } = require("electron");
 const path = require("node:path");
 const { demarrer } = require("./serveur-local");
 
@@ -107,8 +107,10 @@ async function lancer() {
   // Aucune autorisation sensible pour les pages (caméra, micro, position…), sauf le plein écran.
   session.defaultSession.setPermissionRequestHandler((_c, permission, ok) => ok(["fullscreen", "pointerLock", "clipboard-sanitized-write"].includes(permission)));
 
+  // La borne respire mieux en grand : 1440 × 900 si l'écran le permet.
+  const place = screen.getPrimaryDisplay().workAreaSize;
   fenetre = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 640, minHeight: 480,
+    width: Math.min(1440, place.width), height: Math.min(932, place.height), minWidth: 640, minHeight: 480,
     backgroundColor: "#ffc31f", title: "Rétro", autoHideMenuBar: true,
     icon: path.join(__dirname, "site", "images", "icone-180.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },

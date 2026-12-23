@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <script src="theme.js"></script>
 <title>Rétro</title>
-<link rel="stylesheet" href="console/styles/00-polices.css">
+<link rel="stylesheet" href="borne/borne.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="supports.css">
 <style>
@@ -14,8 +14,6 @@
   :root { --h: 0; }
   html, body { height: 100%; }
   body { min-height: 0; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
-  .barre-app .pastille { width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--h) 70% 58%); box-shadow: 0 0 calc(14px * var(--lueur)) hsl(var(--h) 70% 58%); }
-  .barre-app h1 { margin: 0; font-size: 22px; font-weight: 700; }
   label.volume { display: flex; align-items: center; gap: 8px; color: var(--texte-2); font-size: 13px; }
   label.volume[hidden] { display: none; }
   label.volume input { width: 110px; }
@@ -33,7 +31,6 @@
   .entete-console p { margin: 0; color: var(--texte-2); }
   body.en-jeu .catalogue { display: none; }
   body:not(.en-jeu) .scene { display: none; }
-  body.en-jeu .barre-app .nav-app { display: none; }
   .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
   .barre p { margin: 0 0 0 6px; color: var(--texte-2); font-size: 13px; }
   .barre .espace { flex: 1; }
@@ -115,22 +112,17 @@
   .pause small { color: var(--texte-2); text-align: center; }
   #game .ejs_menu_bar, #game .ejs_context_menu { display: none !important; }
 </style>
-<link rel="stylesheet" href="refonte.css">
+<link rel="stylesheet" href="borne/pages.css">
 </head>
-<body>
-<header class="barre-app">
-  <a class="logo" href="accueil.html" id="accueil" aria-label="Retour à l’accueil">Rétro</a>
-  <span class="pastille" aria-hidden="true"></span>
-  <h1 id="titre">Console</h1>
-  <nav class="nav-app" aria-label="Navigation principale">
-    <a href="accueil.html">Accueil</a>
-    <a href="bibliotheque.html" aria-current="page">Bibliothèque</a>
-    <a href="reglages.html">Paramètres</a>
-  </nav>
-  <span class="espace"></span>
-  <label class="volume">Son <input type="range" id="volume" min="0" max="100" step="5" aria-label="Volume du son"></label>
-  <button type="button" class="btn" id="menu-jeu" hidden>Pause</button>
-</header>
+<body class="page-console">
+<header class="marquise"><div>
+  <span class="cote"><h1 id="titre">Console</h1></span>
+  <div class="enseigne"><a href="accueil.html" id="accueil" aria-label="Rétro, retour à la borne">Rétro</a></div>
+  <span class="cote">
+    <label class="volume">Son <input type="range" id="volume" min="0" max="100" step="5" aria-label="Volume du son"></label>
+    <button type="button" class="pilule" id="menu-jeu" hidden>Pause</button>
+  </span>
+</div></header>
 <main>
   <section class="catalogue" aria-label="Catalogue de jeux">
     <div class="entete-console apparait">
@@ -238,6 +230,14 @@
     </div>
   </section>
 </main>
+<nav class="rubriques" aria-label="Rubriques">
+  <a href="accueil.html#jeux">Jeux</a>
+  <a href="accueil.html#recomps">Recomps</a>
+  <a href="accueil.html#sauvegardes">Sauvegardes</a>
+  <a href="accueil.html#manettes">Manettes</a>
+  <a href="accueil.html#emulateurs">Émulateurs</a>
+  <a href="reglages.html">Réglages</a>
+</nav>
 <input type="file" id="fichier" multiple hidden>
 <script src="jeux.js"></script>
 <script src="consoles-dessins.js"></script>
@@ -636,9 +636,11 @@
     // Lettres réelles du clavier (AZERTY, QWERTZ…) pour que les émulateurs mettent les touches à la bonne place.
     let disposition = {};
     try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) { const m = await navigator.keyboard.getLayoutMap(); for (const [code, lettre] of m) if (/^Key[A-Z]$/.test(code)) disposition[code] = lettre; } } catch (e) {}
+    const debut = Date.now();
     const r = await retroApp.lancerExterne(id, jeu.nom, { manette: manetteVue, disposition, emulateur: emulatorId() });
     arret();
     occupe = false;
+    if (r.ok) R.noterPartie(R.cle(jeu), debut, Date.now() - debut);
     if (!r.ok) $("etat-emulateur").textContent = "Lancement impossible : " + r.erreur + ".";
     else { await majEmulateur(); if (r.info) $("etat-emulateur").textContent = r.info; }
   }
@@ -648,6 +650,11 @@
   const empreinteDe = o => { let h = 2166136261; for (let i = 0; i < o.length; i++) h = Math.imul(h ^ o[i], 16777619); return o.length + ":" + (h >>> 0); };
   const choixPistolet = j => localStorage.getItem("retro-pistolet:" + j.id) || "auto";
   const pistoletActif = j => Boolean(PISTOLETS[id]) && (choixPistolet(j) === "oui" || (choixPistolet(j) === "auto" && PISTOLETS[id].jeux.test(j.nom)));
+  // Lancé depuis la borne (&lancer=1) : quitter le jeu ramène à la borne.
+  const depuisBorne = new URLSearchParams(location.search).has("lancer");
+  let debutPartie = 0;
+  function compterPartie() { if (partie && debutPartie) { R.noterPartie(R.cle(partie), debutPartie, Date.now() - debutPartie); debutPartie = 0; } }
+  addEventListener("pagehide", compterPartie);
   async function lancer(jeu) {
     if (C.externe) return lancerExterne(jeu);
     if (C.ds) { R.noterLancement(jeu); location.href = "index.html?jeu=" + encodeURIComponent(jeu.nom); return; }
@@ -658,7 +665,7 @@
       try { const r = await fetch("jeux-pc/" + id + "/" + encodeURIComponent(jeu.nom)); if (!r.ok) throw new Error(r.status); jeu = { ...jeu, blob: await r.blob() }; }
       catch (e) { $("message").textContent = "Ce jeu n'est plus dans ton dossier."; return afficherJeux(); }
     }
-    partie = jeu;
+    partie = jeu; debutPartie = Date.now();
     document.body.classList.add("en-jeu");
     $("menu-jeu").hidden = false;
     $("game").addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); }, true);
@@ -727,7 +734,8 @@
     if (!e) { $("charger-etat").textContent = "Aucun état sauvé"; setTimeout(() => { $("charger-etat").textContent = "Charger l'état"; }, 1500); return; }
     EJS_emulator.gameManager.loadState(e.etat); pause(false);
   });
-  $("quitter").addEventListener("click", async () => { await sauver(); location.reload(); });
+  $("quitter").textContent = depuisBorne ? "Retour à la borne" : "Retour au catalogue";
+  $("quitter").addEventListener("click", async () => { await sauver(); if (depuisBorne) location.href = "accueil.html#jeux"; else location.reload(); });
   // Changer le pistolet : le réglage s'applique au lancement, donc on relance le jeu (sauvegarde copiée avant).
   $("pistolet").addEventListener("click", async () => {
     if (!partie) return;
@@ -779,6 +787,7 @@
     // Arrivée depuis la bibliothèque ou l'accueil : la fiche du jeu demandé s'ouvre.
     const demande = new URLSearchParams(location.search).get("jeu");
     const j = demande && listeJeux.find(x => x.nom === demande);
+    if (j && depuisBorne && !C.externe && !C.ds) return lancer(j);
     if (j) return ouvrirFiche(j);
     if (demande) $("message").textContent = "« " + nomLisible(demande) + " » n'est plus sur ton PC.";
     const c = document.querySelector(".carte"); if (c) c.focus();

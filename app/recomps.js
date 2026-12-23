@@ -10,7 +10,7 @@ const { spawn } = require("node:child_process");
 
 const CATALOGUE = require("./recomps-catalogue.json").recomps;
 const PAR_ID = new Map(CATALOGUE.map(r => [r.id, r]));
-const ETAPES = ["telecharger", "verifier", "extraire", "preparer", "ranger"];
+const ETAPES = ["telecharger", "verifier", "extraire", "ranger", "preparer"];
 
 // Comment chaque recomp reçoit la copie du jeu :
 // - auto : Rétro trouve la bonne copie et la pose au bon endroit (NES, Super Nintendo) ;

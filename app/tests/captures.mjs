@@ -5,8 +5,10 @@
 // Les jeux de démonstration sont des fichiers vides aux noms de jeux libres (homebrew) ou inventés.
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -31,6 +33,23 @@ for (const [dossier, noms] of Object.entries(JEUX)) {
   fs.mkdirSync(d, { recursive: true });
   noms.forEach((n, i) => fs.writeFileSync(path.join(d, n), Buffer.alloc(40960 * (i + 1))));
 }
+// Nintendo 64 : seulement un en-tête avec un code de cartouche, pour vérifier que la bonne recomp est proposée.
+const entete = Buffer.alloc(4096); entete.writeUInt32BE(0x80371240, 0); entete.write("ZS", 0x3c, "latin1");
+fs.writeFileSync(path.join(demo, "documents", "Rétro", "Nintendo 64", "Demo Aventure 3D.z64"), entete);
+// Une sauvegarde de console externe, pour la copie de sécurité (données d'Azahar, rangées à part en mode démo).
+const sauve3ds = path.join(demo, "appdata", "Azahar", "sdmc", "Nintendo 3DS", "0", "0", "title", "00040000", "1", "data", "00000001");
+fs.mkdirSync(sauve3ds, { recursive: true }); fs.writeFileSync(path.join(sauve3ds, "partie.dat"), "niveau 3");
+// Faux GitHub : une publication dont l'archive contient un petit programme, avec sa vraie empreinte.
+const fauxProjet = fs.mkdtempSync(path.join(os.tmpdir(), "retro-projet-"));
+fs.writeFileSync(path.join(fauxProjet, "Demo.exe"), "#!/bin/sh\nsleep 5\n", { mode: 0o755 });
+execFileSync(createRequire(import.meta.url)("7zip-bin").path7za, ["a", "-tzip", path.join(fauxProjet, "projet-windows-x64.zip"), path.join(fauxProjet, "Demo.exe")]);
+const archive = fs.readFileSync(path.join(fauxProjet, "projet-windows-x64.zip"));
+const fauxGithub = http.createServer((q, rep) => {
+  if (q.url.endsWith(".zip")) { rep.writeHead(200, { "content-length": archive.length }); rep.write(archive.subarray(0, 100)); return setTimeout(() => rep.end(archive.subarray(100)), 2500); }
+  rep.setHeader("content-type", "application/json");
+  rep.end(JSON.stringify({ tag_name: "v1.0", assets: [{ name: "projet-windows-x64.zip", size: archive.length, digest: "sha256:" + createHash("sha256").update(archive).digest("hex"), browser_download_url: `http://127.0.0.1:${fauxGithub.address().port}/projet-windows-x64.zip` }] }));
+});
+await new Promise(ok => fauxGithub.listen(0, "127.0.0.1", ok));
 // Console DS : un vrai jeu libre du catalogue et la ROM GBA des tests, pour vérifier qu'ils se lancent.
 const dossierDs = path.join(demo, "documents", "Rétro", "DS");
 fs.mkdirSync(dossierDs, { recursive: true });
@@ -41,8 +60,8 @@ fs.copyFileSync(path.join(appli, "..", "tests", "roms", "test-rouge.nes"), path.
 
 execFileSync(process.execPath, ["preparer.mjs"], { cwd: appli, stdio: "inherit" });
 const electron = createRequire(import.meta.url)(path.join(appli, "node_modules", "electron"));
-const app = spawn(electron, ["--remote-debugging-port=" + PORT_DEBUG, "."], { cwd: appli, env: { ...process.env, RETRO_DEMO: demo }, stdio: "inherit" });
-const fin = code => { try { app.kill(); } catch (e) {} setTimeout(() => { try { fs.rmSync(demo, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 800); };
+const app = spawn(electron, [...(process.platform === "linux" ? ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : []), "--remote-debugging-port=" + PORT_DEBUG, "."], { cwd: appli, env: { ...process.env, RETRO_DEMO: demo, RETRO_GITHUB_API: `http://127.0.0.1:${fauxGithub.address().port}` }, stdio: "inherit" });
+const fin = code => { fauxGithub.close(); try { app.kill(); } catch (e) {} setTimeout(() => { try { fs.rmSync(demo, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 800); };
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
 // ---------- Protocole de débogage de Chromium ----------
@@ -90,31 +109,81 @@ const verifier = (condition, message) => { if (!condition) { erreurs.push("Véri
 
 try {
   await taille(1440, 900);
+  const plaque = () => evaluer("document.getElementById('plaque-nom').textContent + '|' + document.getElementById('plaque-detail').textContent");
+  const rubrique = async id => { await evaluer(`Borne.aller(${JSON.stringify(id)}); true`); await pause(700); };
+  const console_ = async id => { await evaluer(`const s = document.getElementById('plaque'), i = Borne.etat().choix.findIndex(x => x.id === ${JSON.stringify(id)}); s.value = i; s.dispatchEvent(new Event('change')); true`); await pause(300); };
+  const jeton = async nom => { await evaluer(`[...document.querySelectorAll('.jeton')].find(b => b.querySelector('.nom span').textContent === ${JSON.stringify(nom)}).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); true`); await pause(250); };
   await aller("accueil.html");
-  verifier(await evaluer("document.querySelectorAll('.console').length") >= 11, "l'accueil affiche les consoles");
-  verifier(await evaluer("[...document.querySelectorAll('.console .badge')].some(b => b.textContent === '6 jeux')"), "l'accueil compte les jeux NES du dossier");
-  // Historique de démonstration : quelques lancements et favoris.
+  verifier(await plaque() === "Tous tes jeux|14 jeux", "la borne montre les 14 jeux du PC (DS compris)");
+  verifier(await evaluer("Borne.etat().choix.find(x => x.id === 'nes').detail") === "6 jeux", "la borne compte les jeux NES du dossier");
+  // Historique de démonstration : quelques lancements, favoris et parties.
   await evaluer(`localStorage.setItem("retro-recents", JSON.stringify([
     { cle: "nes:Super Tilt Bro.nes", console: "nes", nom: "Super Tilt Bro.nes", date: Date.now() - 3e5 },
     { cle: "snes:Demo Plateformes.sfc", console: "snes", nom: "Demo Plateformes.sfc", date: Date.now() - 7.2e6 },
     { cle: "nes:Alter Ego.nes", console: "nes", nom: "Alter Ego.nes", date: Date.now() - 9e7 }]));
     localStorage.setItem("retro-favoris", JSON.stringify(["nes:Alter Ego.nes", "n64:Demo Aventure 3D.z64"]));
-    localStorage.setItem("retro-lancements", "3"); true`);
+    localStorage.setItem("retro-parties", JSON.stringify({ "nes:Super Tilt Bro.nes": [{ date: Date.now() - 3e5, duree: 42 * 6e4 }, { date: Date.now() - 9e7, duree: 95 * 6e4 }, { date: Date.now() - 27e7, duree: 12 * 6e4 }] })); true`);
   await aller("accueil.html");
-  verifier(await evaluer("!document.getElementById('bloc-recents').hidden && document.querySelectorAll('#recents .carte').length === 3"), "« Reprendre » montre les jeux récents");
-  await capture("accueil");
-
-  await aller("bibliotheque.html");
-  verifier(await evaluer("document.querySelectorAll('#jeux .carte').length") === 14, "la bibliothèque liste les 14 jeux (DS compris)");
-  await capture("bibliotheque");
+  verifier(await evaluer("document.querySelector('.jeton .nom span').textContent") === "Super Tilt Bro", "le dernier jeu lancé est le premier bouton");
+  verifier(await evaluer("[...document.querySelectorAll('#droite .scores .valeur')].map(e => e.textContent).join()") === "42 min,1 h 35,12 min", "le tableau montre la durée des parties");
+  await capture("borne-jeux");
+  await console_("favoris");
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 2, "le levier ouvre les favoris");
   await evaluer("const q = document.getElementById('q'); q.value = 'demo'; q.dispatchEvent(new Event('input')); true");
-  verifier(await evaluer("document.querySelectorAll('#jeux .carte').length") === 6, "la recherche filtre instantanément");
-  await evaluer("const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); document.getElementById('favoris').click(); true");
-  verifier(await evaluer("document.querySelectorAll('#jeux .carte').length") === 2, "le filtre Favoris garde 2 jeux");
-  await evaluer("document.getElementById('favoris').click(); document.querySelector('input[name=vue][value=liste]').click(); true");
-  verifier(await evaluer("document.getElementById('jeux').classList.contains('liste')"), "l'affichage en liste s'active");
-  await capture("bibliotheque-liste");
-  await evaluer("document.querySelector('input[name=vue][value=grille]').click(); true");
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 6, "la recherche filtre instantanément");
+  await evaluer("const q = document.getElementById('q'); q.value = ''; q.dispatchEvent(new Event('input')); true");
+  // Clavier : les flèches passent d'un bouton à l'autre et l'écran suit.
+  await console_("nes");
+  await evaluer("document.querySelector('.jeton').focus(); true");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", code: "ArrowRight", key: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await cdp("Input.dispatchKeyEvent", { type: "keyUp", code: "ArrowRight", key: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await pause(200);
+  verifier(await evaluer("document.activeElement === document.querySelectorAll('.jeton')[1] && document.querySelector('#gauche h2').textContent === document.activeElement.querySelector('.nom span').textContent"), "les flèches choisissent un jeu et l'écran suit");
+  await cdp("Input.dispatchKeyEvent", { type: "keyDown", code: "PageDown", key: "PageDown", windowsVirtualKeyCode: 34 });
+  await pause(300);
+  verifier(!(await plaque()).startsWith("NES"), "Page suivante change de console");
+  await console_("xbox");
+  verifier(await evaluer("document.querySelector('#gauche h2').textContent") === "Insère un jeu", "une console vide dit où mettre les jeux");
+  await capture("borne-console-vide");
+
+  // Recomps : le jeu N64 est reconnu par son code, la recomp s'installe depuis le faux GitHub, puis se lance.
+  await console_("n64"); await jeton("Demo Aventure 3D"); await pause(600);
+  verifier(await evaluer("[...document.querySelectorAll('#gauche .touche')].some(b => b.textContent === 'Recomp')"), "un jeu reconnu propose sa recomp");
+  await evaluer("[...document.querySelectorAll('#gauche .touche')].find(b => b.textContent === 'Recomp').click(); true"); await pause(200);
+  verifier(await evaluer("document.getElementById('gros').textContent") === "Installer", "la recomp pas encore installée propose « Installer »");
+  await capture("borne-jeu-recomp");
+  await evaluer("document.getElementById('gros').click(); true"); await pause(900);
+  verifier(await evaluer("Borne.active() === 'recomps' && document.getElementById('boite').open && /github\\.com/.test(document.getElementById('boite').textContent)"), "l'installation demande d'abord, avec l'adresse du projet");
+  await capture("borne-recomp-question");
+  await evaluer("document.querySelector('#boite .oui').click(); true"); await pause(1500);
+  verifier(await evaluer("/Niveau 1 sur 5/.test(document.getElementById('gauche').textContent)"), "le chargement avance par niveaux");
+  await capture("borne-recomp-chargement");
+  await pause(4000);
+  verifier(await evaluer("document.getElementById('gros').textContent === 'Jouer' && /fichier vérifié/.test(document.getElementById('droite').textContent)"), "la recomp est prête et son fichier vérifié");
+  await capture("borne-recomp-prete");
+  await rubrique("recomps"); await console_("switch");
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") > 50, "les recomps Switch sont listées");
+  await capture("borne-recomps-switch");
+  await console_("gc"); await jeton("Luigi's Mansion");
+  verifier(await evaluer("document.getElementById('gros').textContent") === "Montrer ma copie", "sans copie, la borne demande de la montrer");
+
+  // Sauvegardes : copie, puis retour à la copie.
+  await rubrique("sauvegardes"); await pause(500);
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 1, "les sauvegardes de la 3DS sont trouvées");
+  await evaluer("document.getElementById('gros').click(); true"); await pause(1200);
+  const copies = path.join(demo, "documents", "Rétro", "Sauvegardes");
+  verifier(fs.existsSync(copies) && fs.readdirSync(copies).length === 1 && await evaluer("document.querySelectorAll('#droite .scores li').length") === 1, "la copie de sécurité est faite et listée");
+  await capture("borne-sauvegardes");
+  fs.writeFileSync(path.join(sauve3ds, "partie.dat"), "perdu");
+  await evaluer("document.querySelector('#droite .scores .touche').click(); true"); await pause(300);
+  await evaluer("document.querySelector('#boite .oui').click(); true"); await pause(1500);
+  verifier(fs.readFileSync(path.join(sauve3ds, "partie.dat"), "utf8") === "niveau 3" && fs.readdirSync(copies).length === 2, "remettre une copie rend la partie, après une copie de plus");
+
+  await rubrique("manettes"); await capture("borne-manettes");
+  verifier(await evaluer("Boolean(document.querySelector('.manette-dessin'))"), "la manette est dessinée à l'écran");
+  await rubrique("emulateurs"); await jeton("PCSX2"); await capture("borne-emulateurs");
+  verifier(await evaluer("document.querySelectorAll('.jeton').length") === 11, "les 11 émulateurs sont listés");
+  await rubrique("jeux");
 
   // Console DS : catalogue comme les autres consoles, puis la fiche lance le jeu dans la console DS.
   await aller("salon.html?console=ds");
@@ -150,9 +219,9 @@ try {
   await aller("reglages.html");
   await evaluer("const d = [...document.querySelectorAll('#liste-commandes details')].find(x => x.querySelector('summary').textContent.startsWith('NES')); d.open = true; d.querySelector('[data-cle=\"a:clavier\"]').click(); true");
   await touche("KeyP", "p");
-  verifier(JSON.parse(await evaluer("localStorage.getItem('retro-commandes')")).nes.a.clavier.join() === "KeyP", "Paramètres › Commandes enregistre la nouvelle touche");
+  verifier(JSON.parse(await evaluer("localStorage.getItem('retro-commandes')")).nes.a.clavier.join() === "KeyP", "Réglages › Commandes enregistre la nouvelle touche");
   await evaluer("document.querySelector('#commandes').scrollIntoView(); true");
-  await capture("parametres-commandes");
+  await capture("reglages-commandes");
   await aller("salon.html?console=nes&jeu=" + encodeURIComponent("Test rouge.nes"));
   await evaluer("document.getElementById('fiche-lancer').click(); true");
   await pause(7000);
@@ -163,19 +232,30 @@ try {
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyP", key: "p", windowsVirtualKeyCode: 80 });
   await evaluer("localStorage.removeItem('retro-commandes'); true");
 
+  // Partie lancée depuis la borne : le jeu démarre sans repasser par la fiche, et quitter ramène à la borne.
+  await aller("accueil.html"); await console_("nes"); await jeton("Test rouge");
+  const versJeu = new Promise(ok => { const f = d => { if (d.method === "Page.loadEventFired") { ecouteurs.splice(ecouteurs.indexOf(f), 1); ok(); } }; ecouteurs.push(f); });
+  await evaluer("document.getElementById('gros').click(); true"); await versJeu; await pause(6000);
+  verifier(await evaluer("document.body.classList.contains('en-jeu') && Boolean(document.querySelector('#game canvas'))"), "« Jouer » démarre le jeu NES directement");
+  await capture("borne-en-jeu");
+  await evaluer("document.getElementById('menu-jeu').click(); true"); await pause(400); await capture("borne-pause");
+  const versBorne = new Promise(ok => { const f = d => { if (d.method === "Page.loadEventFired") { ecouteurs.splice(ecouteurs.indexOf(f), 1); ok(); } }; ecouteurs.push(f); });
+  await evaluer("document.getElementById('quitter').click(); true"); await versBorne;
+  verifier(await evaluer("location.pathname === '/accueil.html'"), "quitter le jeu ramène à la borne");
+
   await aller("reglages.html");
-  await capture("parametres");
-  // Thèmes : changement immédiat et retenu
-  for (const [palette, schema] of [["bleu", "dark"], ["vert", "dark"], ["rose", "light"]]) {
-    await evaluer(`document.querySelector('input[name=palette][value=${palette}]').click(); document.querySelector('input[name=schema][value="${schema}"]').click(); true`);
+  await capture("reglages");
+  // Couleurs de la borne : changement immédiat et retenu
+  for (const caisse of ["bleue", "verte", "noire"]) {
+    await evaluer(`document.querySelector('input[name=caisse][value=${caisse}]').click(); true`);
     await aller("accueil.html");
-    verifier(await evaluer(`getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() === RetroTheme.PALETTES.${palette}.couleur && getComputedStyle(document.documentElement).colorScheme === "${schema}"`), `thème ${palette} / ${schema} appliqué et retenu`);
-    await capture("theme-" + palette + "-" + (schema === "dark" ? "sombre" : "clair"));
+    verifier(await evaluer(`getComputedStyle(document.documentElement).getPropertyValue('--caisse').trim() === RetroTheme.CAISSES.${caisse}.c[0]`), `borne ${caisse} appliquée et retenue`);
+    await capture("borne-" + caisse);
     await aller("reglages.html");
   }
   await evaluer("RetroTheme.reinitialiser(); true");
   // Résolutions
-  for (const [w, h] of [[1280, 720], [1920, 1080], [800, 600]]) {
+  for (const [w, h] of [[1280, 788], [1280, 720], [1920, 1080], [800, 600]]) {
     await taille(w, h);
     await aller("accueil.html");
     verifier(await evaluer("document.documentElement.scrollWidth <= innerWidth"), `pas de défilement horizontal en ${w}×${h}`);
@@ -185,8 +265,8 @@ try {
 
 ws.close();
 // Messages connus et sans gravité : EmulatorJS essaie d'abord ses fichiers minifiés (absents) puis prend les autres ;
-// le cœur demande à garder l'écran allumé, refusé quand la fenêtre de test n'est pas au premier plan.
-const CONNUES = [/emulator\.min\.(js|css)/, /localization\/fr\.json/, /WakeLock|Wake Lock/];
+// (et cherche une nouvelle version sur Internet : sans réseau, il s'en passe) ; le cœur demande à garder l'écran allumé, refusé quand la fenêtre de test n'est pas au premier plan.
+const CONNUES = [/emulator\.min\.(js|css)/, /localization\/fr\.json/, /WakeLock|Wake Lock/, /cdn\.emulatorjs\.org|checkForUpdates/];
 erreurs.splice(0, erreurs.length, ...erreurs.filter(e => !CONNUES.some(r => r.test(e))));
 if (erreurs.length) { console.error("\nErreurs :\n- " + erreurs.join("\n- ")); fin(1); }
 else { console.log("\nAucune erreur dans la console. Captures dans " + sortie); fin(0); }
