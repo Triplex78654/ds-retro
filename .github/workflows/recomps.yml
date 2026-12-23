@@ -9,7 +9,7 @@ on:
     paths: ["outils-depot/verifier-recomps.mjs", ".github/workflows/recomps.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verifier:
@@ -22,10 +22,14 @@ jobs:
           node-version: 22
       - working-directory: app
         run: npm ci --ignore-scripts && chmod +x node_modules/7zip-bin/linux/x64/7za
-      - run: node outils-depot/verifier-recomps.mjs recomps-verifiees.json 80
+      - run: node outils-depot/verifier-recomps.mjs outils-depot/recomps-verifiees.json 80
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: recomps-verifiees
-          path: recomps-verifiees.json
+      # Le rapport est rangé dans la branche : outils-depot/recomps-catalogue.mjs s'en sert pour refaire le catalogue.
+      - name: Ranger le rapport dans la branche
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outils-depot/recomps-verifiees.json
+          git diff --cached --quiet || (git commit -m "Rapport de vérification des recomps" && git pull --rebase origin "$GITHUB_REF_NAME" && git push)

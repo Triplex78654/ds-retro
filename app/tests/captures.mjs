@@ -60,7 +60,7 @@ fs.copyFileSync(path.join(appli, "..", "tests", "roms", "test-rouge.nes"), path.
 
 execFileSync(process.execPath, ["preparer.mjs"], { cwd: appli, stdio: "inherit" });
 const electron = createRequire(import.meta.url)(path.join(appli, "node_modules", "electron"));
-const app = spawn(electron, [...(process.platform === "linux" ? ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : []), "--remote-debugging-port=" + PORT_DEBUG, "."], { cwd: appli, env: { ...process.env, RETRO_DEMO: demo, RETRO_GITHUB_API: `http://127.0.0.1:${fauxGithub.address().port}` }, stdio: "inherit" });
+const app = spawn(electron, [...(process.platform === "linux" ? ["--no-sandbox"] : []), ...(process.platform === "linux" || process.env.CI ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : []), "--remote-debugging-port=" + PORT_DEBUG, "."], { cwd: appli, env: { ...process.env, RETRO_DEMO: demo, RETRO_GITHUB_API: `http://127.0.0.1:${fauxGithub.address().port}` }, stdio: "inherit" });
 const fin = code => { fauxGithub.close(); try { app.kill(); } catch (e) {} setTimeout(() => { try { fs.rmSync(demo, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 800); };
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
@@ -181,6 +181,22 @@ try {
 
   await rubrique("manettes"); await capture("borne-manettes");
   verifier(await evaluer("Boolean(document.querySelector('.manette-dessin'))"), "la manette est dessinée à l'écran");
+  // Manette simulée : le dessin s'allume, RB / LB changent de rubrique, RT de console, la croix de bouton, A valide.
+  await evaluer(`window.__m = { id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)", index: 0, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [__m]; document.hasFocus = () => true; dispatchEvent(new Event("gamepadconnected")); true`);
+  await pause(200);
+  const presser = async i => { await evaluer(`__m.buttons[${i}].pressed = true; true`); await pause(120); const allume = await evaluer(`Boolean(document.querySelector('.manette-dessin [data-b="${i}"].appuye'))`); await evaluer(`__m.buttons[${i}].pressed = false; true`); await pause(250); return allume; };
+  verifier(await presser(2) && (await evaluer("document.getElementById('manette-etat').textContent")) === "Manette Xbox branchée", "la manette est reconnue et ses boutons s'allument");
+  await capture("borne-manette-branchee");
+  await presser(5); verifier(await evaluer("Borne.active()") === "emulateurs", "RB passe à la rubrique suivante");
+  await presser(4); await presser(4); await presser(4); verifier(await evaluer("Borne.active()") === "recomps", "LB revient en arrière");
+  const consoleAvant = await plaque(); await presser(7); verifier(await plaque() !== consoleAvant, "RT change de console");
+  await evaluer("document.querySelector('.jeton').focus(); true"); await presser(15);
+  verifier(await evaluer("document.querySelectorAll('.jeton')[1].getAttribute('aria-pressed')") === "true", "la croix choisit le bouton voisin");
+  await presser(0); verifier(await evaluer("document.getElementById('boite').open"), "A valide (ici, la question avant d'installer)");
+  await presser(1); verifier(!(await evaluer("document.getElementById('boite').open")), "B referme la question");
+  await evaluer("delete navigator.getGamepads; delete document.hasFocus; dispatchEvent(new Event('gamepaddisconnected')); true");
+
   await rubrique("emulateurs"); await jeton("PCSX2"); await capture("borne-emulateurs");
   verifier(await evaluer("document.querySelectorAll('.jeton').length") === 11, "les 11 émulateurs sont listés");
   await rubrique("jeux");
