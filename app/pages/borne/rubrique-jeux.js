@@ -61,7 +61,7 @@
         h("p", { class: "sur" }, nomConsole(j.console)), titre(b.titre),
         rec.length ? h("div", { class: "choix" },
           h("button", { type: "button", class: "touche", "data-garde": "emu", "aria-pressed": String(m === "emu"), onclick: () => garderMode(j, "emu") }, "Émulateur"),
-          h("button", { type: "button", class: "touche", "data-garde": "recomp", "aria-pressed": String(m !== "emu"), onclick: () => garderMode(j, (rec.find(x => RC.etat(x.id).installe) || rec.find(x => x.conseille) || rec[0]).id) }, "Recomp"),
+          h("button", { type: "button", class: "touche", "data-garde": "recomp", "aria-pressed": String(m !== "emu"), onclick: () => garderMode(j, RC.meilleur(rec).id) }, "Recomp"),
           m !== "emu" && rec.length > 1 ? h("select", { class: "touche", "data-garde": "projet", "aria-label": "Projet de recomp", onchange: e => garderMode(j, e.target.value) }, rec.map(x => new Option(x.projet, x.id, false, x.id === m))) : null) : null,
         h("p", {}, phrase(j, m)), zoneMessage(m !== "emu" && !RC.etat(m).installe ? "" : "Appuie sur Jouer")];
     },

@@ -10,7 +10,12 @@ Deux produits dans un dépôt **public** : la console en Activité Discord et l'
 
 ## Publication
 - Une nouvelle `version` dans `app/package.json` sur `main` publie l'appli toute seule, et les utilisateurs la reçoivent.
+- Un push sur une branche `essai/…` qui touche `app/` publie une version portable de test (préversion `essai-v…`), que le bouton de mise à jour ne propose pas.
 - Un push sur `main` qui touche `serveur/` ou `tests/` met le serveur en ligne.
+
+## Recomps
+- Refaire le catalogue : `node outils-depot/recomps-catalogue.mjs <catalog.json de Mango>`, puis relire le diff. Le workflow « Recomps » vérifie que chaque projet s'installe et range son rapport dans `outils-depot/recomps-verifiees.json`.
+- Le catalogue reste figé dans l'appli : jamais de liste distante qui déciderait des programmes à installer.
 
 ## Règles
 - **Jamais de BIOS, de clés de console, de firmware ni de jeu commercial** dans le dépôt, les releases ou le site. `catalogue/` : seulement des jeux libres avec leur licence.

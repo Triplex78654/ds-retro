@@ -2,11 +2,12 @@
 # - À chaque modification de l'appli ou de la console : fichiers à télécharger dans l'onglet Actions.
 # - Nouveau numéro de version dans app/package.json : la version est publiée toute seule (Releases),
 #   et le bouton de mise à jour de l'appli la propose.
+# - Branche essai/… : version portable publiée en préversion (« essai-v… »), jamais proposée par le bouton de mise à jour.
 name: Appli Windows
 
 on:
   push:
-    branches: [main]
+    branches: [main, "essai/**"]
     paths: ["app/**", "console/**", "console.js", "index.html", "emulateur/**", ".github/workflows/app.yml"]
     tags: ["app-v*"]
   pull_request:
@@ -36,6 +37,16 @@ jobs:
       - name: Tester l'appli (serveur local, recherche des jeux, réglages des émulateurs)
         working-directory: app
         run: node --test tests/appli.test.mjs
+      - name: Parcourir la vraie appli (mode démonstration, captures d'écran)
+        if: startsWith(github.ref, 'refs/heads/essai/')
+        working-directory: app
+        run: node tests/captures.mjs captures
+      - name: Garder les captures
+        if: always() && startsWith(github.ref, 'refs/heads/essai/')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: captures
+          path: app/captures
       - name: Construire l'installateur
         working-directory: app
         run: npm run construire
@@ -67,3 +78,20 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Rétro ${version}" \
             --notes "Appli Windows Rétro. Prends l'installateur (Setup) ou la version portable. Avec l'installateur, les versions suivantes s'installent depuis l'appli (bouton en bas de l'accueil). Windows peut afficher un avertissement car l'appli n'est pas signée : « Informations complémentaires », puis « Exécuter quand même »."
+      - name: Publier la version de test
+        # Préversion à part : « releases/latest » (page de téléchargement et mises à jour) ne la voit pas.
+        if: startsWith(github.ref, 'refs/heads/essai/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./app/package.json').version")
+          etiquette="essai-v${version}"
+          if gh release view "$etiquette" >/dev/null 2>&1; then
+            gh release upload "$etiquette" app/dist/*-portable.exe --clobber
+            exit 0
+          fi
+          gh release create "$etiquette" app/dist/*-portable.exe \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Rétro ${version} (version de test)" \
+            --notes "Version de test : la nouvelle interface en borne d'arcade et les recomps. Elle ne remplace pas ton Rétro installé : ferme-le, puis lance ce fichier. Elle retrouve tes jeux, tes émulateurs et tes sauvegardes. La version normale reste sur la page des versions."

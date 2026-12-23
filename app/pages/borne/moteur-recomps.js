@@ -43,6 +43,8 @@
     prevenir();
   }
   const pour = j => (S.parJeu[R.cle(j)] || []).map(id => S.parId.get(id)).filter(Boolean);
+  // Quand un jeu a plusieurs projets : celui qui est installé, sinon le conseillé, sinon le plus suivi sur GitHub.
+  const meilleur = l => l.find(x => etat(x.id).installe) || l.find(x => x.conseille) || [...l].sort((a, b) => b.etoiles - a.etoiles)[0];
   const etat = id => S.etats[id] || { installe: false };
   const enCours = () => Object.values(S.etats).find(e => e.enCours && e.enCours.etape !== "attente") || Object.values(S.etats).find(e => e.enCours) || null;
   if (appli) retroApp.surRecomp(p => {
@@ -86,5 +88,5 @@
     if (rep.ok) { S.copies.add(id); S.etats[id] = { ...etat(id), copie: rep.nom }; prevenir(); }
     return rep;
   }
-  Borne.recomps = { appli, charger, relier, pour, etat, enCours, installer, lancer, donnerCopie, lien, surChangement, donnees: S, habit, titreJeu };
+  Borne.recomps = { appli, charger, relier, pour, meilleur, etat, enCours, installer, lancer, donnerCopie, lien, surChangement, donnees: S, habit, titreJeu };
 })();

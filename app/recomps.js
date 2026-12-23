@@ -77,6 +77,8 @@ function trouverExe(dossier, r) {
     v += mots(n).filter(m => voulus.has(m)).length * 15;
     if (/launcher/.test(n)) v += 12;
     if (/setup|install|convert|extract|tool|test|server|editor/.test(n)) v -= 25;
+    // Un programme par région : l'américaine est celle que visent presque tous les projets.
+    if (/(^|[^a-z])(jpn?|japan|pal|eu|eur)([^a-z]|$)/.test(n)) v -= 20;
     return v - l.profondeur * 12 + Math.min(10, Math.log2(1 + l.taille / 1e5));
   };
   return liste.sort((a, b) => note(b) - note(a))[0].p;
@@ -411,7 +413,7 @@ function creer(outils) {
     let noms = []; try { noms = fs.readdirSync(racine); } catch (e) {}
     for (const n of noms) if (PAR_ID.has(n)) etats[n] = etat(n);
     for (const id of enCours.keys()) etats[id] = etat(id);
-    return { recomps: CATALOGUE.map(r => ({ id: r.id, console: r.console, jeu: r.jeu, projet: r.projet, depot: r.depot, description: r.description || "", conseille: Boolean(r.conseille), methode: methode(r), attendu: r.rom ? r.rom.nom : r.disque ? r.disque.nom : "" })), etats };
+    return { recomps: CATALOGUE.map(r => ({ id: r.id, console: r.console, jeu: r.jeu, projet: r.projet, depot: r.depot, description: r.description || "", conseille: Boolean(r.conseille), etoiles: r.etoiles || 0, methode: methode(r), attendu: r.rom ? r.rom.nom : r.disque ? r.disque.nom : "" })), etats };
   }
   // Ce que le joueur (ou le jeu) a ajouté à côté d'une recomp : sauvegardes et réglages, sans la copie du jeu ni les gros fichiers extraits.
   function ajoutes() {

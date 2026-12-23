@@ -687,3 +687,10 @@ test("sauvegardes : copier, puis remettre une copie sans rien perdre", async () 
   await assert.rejects(s.remettre("../psp"), /inconnue/);
   assert.equal((await s.etat()).copies.length, 2);
 });
+
+test("recomps : le programme du jeu est trouvé au milieu des outils et des versions par région", () => {
+  const essai = (r, ...noms) => { const d = tmpDossier("exe"); for (const n of noms) { fs.mkdirSync(path.dirname(path.join(d, n)), { recursive: true }); fs.writeFileSync(path.join(d, n), "x"); } const e = Recomps.trouverExe(d, r); return e && path.relative(d, e).replaceAll("\\", "/"); };
+  assert.equal(essai({ projet: "Port 007", depot: "a/port-pc", jeu: "Agent" }, "p/ge.jpn.x86_64.exe", "p/ge.pal.x86_64.exe", "p/ge.x86_64.exe", "p/prepare/ge-convert.exe"), "p/ge.x86_64.exe");
+  assert.equal(essai({ projet: "Jeu Recomp", depot: "a/JeuRecomp", jeu: "Jeu" }, "JeuRecomp.exe", "python/python.exe", "tools/N64Recomp.exe", "jeu-updater.exe"), "JeuRecomp.exe");
+  assert.equal(essai({ projet: "Rien", depot: "a/rien", jeu: "Rien" }, "python/python.exe", "lisez-moi.txt"), null);
+});

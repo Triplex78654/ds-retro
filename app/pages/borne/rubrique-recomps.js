@@ -15,7 +15,7 @@
     for (const r of S.liste) { const k = r.console + "|" + r.jeu; if (!m.has(k)) m.set(k, { cle: k, console: r.console, jeu: r.jeu, projets: [] }); m.get(k).projets.push(r); }
     return [...m.values()];
   }
-  const projetDe = g => g.projets.find(x => x.id === projets[g.cle]) || g.projets.find(x => RC.etat(x.id).enCours) || g.projets.find(x => RC.etat(x.id).installe) || g.projets.find(x => x.conseille) || g.projets[0];
+  const projetDe = g => g.projets.find(x => x.id === projets[g.cle]) || g.projets.find(x => RC.etat(x.id).enCours) || RC.meilleur(g.projets);
   const aCopie = x => S.copies.has(x.id) || Boolean(RC.etat(x.id).copie);
   // e en chargement, j prête, m copie à montrer d'abord, i à installer
   function situation(x) {

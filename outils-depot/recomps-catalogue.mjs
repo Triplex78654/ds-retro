@@ -13,14 +13,19 @@ const CONSOLES = { NES: "nes", SNES: "snes", N64: "n64", GameCube: "gc", Wii: "w
 const DEPOT = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
 // Pas pour Windows, ou abandonnés par leurs auteurs.
 const ECARTES = /android|\[discontinued\]/i;
+// Rapport du workflow « Recomps » : les projets sans programme Windows utilisable sortent de la liste, et les étoiles GitHub
+// choisissent le projet montré en premier quand un jeu en a plusieurs.
+const dossier = path.dirname(fileURLToPath(import.meta.url));
+let rapport = {}; try { rapport = JSON.parse(fs.readFileSync(path.join(dossier, "recomps-verifiees.json"), "utf8")); } catch (e) { console.warn("Pas de rapport de vérification : rien n'est écarté."); }
 const vus = new Set();
 const recomps = [...(m.items || []), ...(m.more_items || []), ...(m.newer_items || [])].filter(x => {
-  if (!CONSOLES[x.platform] || !DEPOT.test(x.repo) || ECARTES.test(x.project_name) || !/^[\w-]{1,80}$/.test(x.id) || vus.has(x.id)) return false;
+  if (!CONSOLES[x.platform] || !DEPOT.test(x.repo) || ECARTES.test(x.project_name) || !/^[\w-]{1,80}$/.test(x.id) || vus.has(x.id) || (rapport[x.id] && rapport[x.id].probleme)) return false;
   vus.add(x.id); return true;
 }).map(x => {
   const r = { id: x.id, console: CONSOLES[x.platform], jeu: x.name.replace(/\s*\((HeyListen|Switch 2|Switch 2 Edition)\)$/i, ""), projet: x.project_name, depot: x.repo };
   if (x.description) r.description = x.description;
   if (x.recommended) r.conseille = true;
+  if (rapport[x.id] && rapport[x.id].etoiles) r.etoiles = rapport[x.id].etoiles;
   if (x.exe) r.exe = x.exe;
   if (x.setup) r.reglage = x.setup;
   if (x.play_args && x.platform === "SNES") r.arguments = x.play_args;
@@ -30,7 +35,7 @@ const recomps = [...(m.items || []), ...(m.more_items || []), ...(m.newer_items 
   return r;
 });
 recomps.sort((a, b) => a.console.localeCompare(b.console) || a.jeu.localeCompare(b.jeu, "fr") || a.projet.localeCompare(b.projet, "fr"));
-const sortie = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "recomps-catalogue.json");
+const sortie = path.join(dossier, "..", "app", "recomps-catalogue.json");
 fs.writeFileSync(sortie, JSON.stringify({
   source: "Catalogue des projets tiré de Mango (https://github.com/therealshulgin/mango), Copyright (c) 2026 therealshulgin, licence MIT : voir recomps-catalogue.LICENCE.txt",
   date: m.updated_at || null, recomps,

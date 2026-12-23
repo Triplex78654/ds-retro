@@ -23,7 +23,7 @@ Site : https://triplex78654.github.io/ds-retro/
 | `tests/` | Scénarios de bout en bout, lancés par GitHub avant chaque publication (`tests/roms/` : petite ROM GBA écrite pour les tests) |
 | `emulateur/` | EmulatorJS 4.2.3 et les cœurs DS et GBA |
 | `catalogue/` | Jeux libres pour tout le monde |
-| `app/` | Appli Windows Rétro (Electron). Pages dans `app/pages/` ; thèmes dans `theme.css` / `theme.js`, données des consoles dans `jeux.js` |
+| `app/` | Appli Windows Rétro (Electron). Pages dans `app/pages/` : la borne d'arcade est `accueil.html` avec une rubrique par fichier dans `borne/`, les couleurs sont dans `theme.js`, les données des consoles dans `jeux.js`. Recomps dans `recomps.js` (catalogue figé : `recomps-catalogue.json`), copies de sécurité dans `sauvegardes.js` |
 | `vitrine/` | Site officiel de Rétro (présentation, téléchargement, guides, aide) ; même identité que l'appli |
 
 Après une modification dans `console/js/`, lance `node outils-depot/assembler.mjs` pour mettre `console.js` à jour
