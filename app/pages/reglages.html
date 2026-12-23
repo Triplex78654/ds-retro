@@ -112,6 +112,7 @@
     <section class="panneau" id="mises-a-jour" aria-labelledby="t-maj">
       <h2 id="t-maj">Mises à jour</h2>
       <div class="ligne"><div><strong id="version">Rétro</strong><small>Les nouvelles versions viennent de la page officielle du projet sur GitHub.</small></div><button type="button" class="btn" id="maj" hidden>Chercher une mise à jour</button></div>
+      <div class="ligne" id="ligne-essais" hidden><div><strong>Recevoir les versions de test</strong><small>Le même bouton propose aussi les nouveautés en cours d'essai, avant tout le monde. Elles peuvent avoir des bugs. Coupé, tu attends la prochaine version normale.</small></div><input type="checkbox" class="interrupteur" id="essais" aria-label="Recevoir les versions de test"></div>
       <div class="ligne"><div><strong>Nouveautés</strong><small>Liste des changements de chaque version.</small></div><a class="btn" href="https://github.com/Triplex78654/ds-retro/releases" target="_blank" rel="noopener">Voir les versions</a></div>
     </section>
 
@@ -286,6 +287,11 @@
   // ---------- Mises à jour ----------
   if (window.retroApp) retroApp.version().then(v => { $("version").textContent = "Rétro " + v; });
   R.boutonMaj($("maj"));
+  if (window.retroApp && retroApp.majEssais) {
+    $("ligne-essais").hidden = false;
+    retroApp.majEssais().then(v => { $("essais").checked = v; });
+    $("essais").addEventListener("change", e => retroApp.majReglerEssais(e.target.checked));
+  }
 
   // ---------- Aide ----------
   let arme = false;

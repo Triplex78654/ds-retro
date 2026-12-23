@@ -1,7 +1,7 @@
 {
   "name": "retro-app",
   "productName": "Rétro",
-  "version": "0.9.0-borne.1",
+  "version": "0.9.0-borne.2",
   "description": "Rétro : toutes tes consoles dans une seule appli, avec ton cloud et tes potes",
   "author": "Triplex78654",
   "license": "GPL-3.0-or-later",
@@ -19,6 +19,7 @@
   },
   "build": {
     "appId": "com.triplex78654.retro",
+    "detectUpdateChannel": false,
     "productName": "Rétro",
     "files": [
       "main.js",
@@ -35,7 +36,8 @@
       "recomps.js",
       "recomps-catalogue.json",
       "recomps-catalogue.LICENCE.txt",
-      "sauvegardes.js"
+      "sauvegardes.js",
+      "versions.js"
     ],
     "directories": {
       "output": "dist",

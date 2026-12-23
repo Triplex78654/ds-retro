@@ -27,6 +27,7 @@
 .enseigne, .enseigne a { color: var(--lettres); text-decoration: none; text-shadow: 0 4px 0 var(--enseigne-ombre); }
 .marquise button.pilule, .marquise input.pilule { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--enseigne-ombre); color: #fff; font: 600 16px/1 var(--texte-borne); }
 .marquise button.pilule { cursor: pointer; }
+.marquise button.pilule:disabled { cursor: default; }
 .marquise button.pilule.principal { background: var(--jaune-vif); color: var(--encre); }
 .marquise input.pilule { width: min(230px, 100%); }
 .marquise input.pilule::placeholder { color: #ffe1e3; opacity: 1; }

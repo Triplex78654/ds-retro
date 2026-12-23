@@ -10,7 +10,7 @@ Deux produits dans un dépôt **public** : la console en Activité Discord et l'
 
 ## Publication
 - Une nouvelle `version` dans `app/package.json` sur `main` publie l'appli toute seule, et les utilisateurs la reçoivent.
-- Un push sur une branche `essai/…` qui touche `app/` publie une version portable de test (préversion `essai-v…`), que le bouton de mise à jour ne propose pas.
+- Un push sur une branche `essai/…` qui touche `app/` publie une version de test (`0.9.0-borne.N`, à augmenter à chaque fois) dans la préversion `versions-de-test`. Le bouton de mise à jour la propose seulement à ceux qui reçoivent les versions de test ; les autres n'ont que les versions de `main`.
 - Un push sur `main` qui touche `serveur/` ou `tests/` met le serveur en ligne.
 
 ## Recomps

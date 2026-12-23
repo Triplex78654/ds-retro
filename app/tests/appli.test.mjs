@@ -694,3 +694,18 @@ test("recomps : le programme du jeu est trouvé au milieu des outils et des vers
   assert.equal(essai({ projet: "Jeu Recomp", depot: "a/JeuRecomp", jeu: "Jeu" }, "JeuRecomp.exe", "python/python.exe", "tools/N64Recomp.exe", "jeu-updater.exe"), "JeuRecomp.exe");
   assert.equal(essai({ projet: "Rien", depot: "a/rien", jeu: "Rien" }, "python/python.exe", "lisez-moi.txt"), null);
 });
+
+// ---------- Mises à jour ----------
+test("mises à jour : un testeur prend la plus récente des deux listes, et la version normale remplace la version de test", () => {
+  const V = require("../versions.js");
+  const ordre = ["0.8.14", "0.9.0-borne.1", "0.9.0-borne.2", "0.9.0-borne.10", "0.9.0", "0.9.1-borne.1", "0.10.0"];
+  for (let i = 0; i < ordre.length; i++) for (let j = 0; j < ordre.length; j++) assert.equal(V.comparer(ordre[i], ordre[j]), Math.sign(i - j), ordre[i] + " / " + ordre[j]);
+  assert.ok(V.estEssai("0.9.0-borne.2")); assert.ok(!V.estEssai("0.9.0"));
+  assert.equal(V.versionDuYml("version: 0.9.0-borne.2\nfiles:\n  - url: Retro.exe\n"), "0.9.0-borne.2");
+  assert.equal(V.versionDuYml("<html>Not Found</html>"), null);
+  const publique = v => ({ url: "publique", version: v }), essai = v => ({ url: "essai", version: v });
+  assert.equal(V.plusRecente([publique("0.8.14"), essai("0.9.0-borne.2")]).url, "essai");
+  assert.equal(V.plusRecente([publique("0.9.0"), essai("0.9.0-borne.2")]).url, "publique");
+  assert.equal(V.plusRecente([publique("0.8.14"), essai(null)]).url, "publique");
+  assert.equal(V.plusRecente([]), null);
+});

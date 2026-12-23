@@ -231,17 +231,22 @@
   }
   for (const e of ["gamepadconnected", "gamepaddisconnected"]) addEventListener(e, () => { etatManettes(); if (active === "manettes") dessiner(); });
 
-  // ---------- Mise à jour de l'appli : le bouton n'apparaît que s'il y a quelque chose à faire ----------
+  // ---------- Mise à jour de l'appli : toujours sur l'enseigne, en jaune quand il y a quelque chose à faire ----------
+  const MAJ = { inconnue: "Chercher une mise à jour", recherche: "Recherche…", "a-jour": "Rétro est à jour", erreur: "Mise à jour : réessayer" };
+  let maj = {};
+  function montrerMaj(e) {
+    maj = e;
+    const b = $("maj"), agir = ["disponible", "prete", "portable"].includes(e.phase);
+    b.hidden = e.phase === "developpement";
+    b.textContent = e.phase === "disponible" ? "Mettre à jour Rétro" : e.phase === "telechargement" ? "Mise à jour " + (e.pourcent || 0) + " %" : e.phase === "prete" ? "Redémarrer Rétro" : e.phase === "portable" ? "Télécharger la nouvelle version" : MAJ[e.phase] || MAJ.inconnue;
+    b.disabled = e.phase === "telechargement" || e.phase === "recherche";
+    b.classList.toggle("principal", agir);
+    b.title = agir && e.nouvelle ? "Version " + e.nouvelle : e.phase === "erreur" ? e.erreur || "" : e.version ? "Version " + e.version + ". Clique pour vérifier." : "";
+  }
   function boutonMaj() {
     if (!window.retroApp || !retroApp.majEtat) return;
-    const b = $("maj"); let etat = {};
-    const voir = e => {
-      etat = e;
-      b.textContent = e.phase === "disponible" ? "Mettre à jour Rétro" : e.phase === "telechargement" ? "Mise à jour " + (e.pourcent || 0) + " %" : e.phase === "prete" ? "Redémarrer Rétro" : "";
-      b.hidden = !b.textContent; b.disabled = e.phase === "telechargement";
-    };
-    retroApp.surMaj(voir); retroApp.majEtat().then(voir);
-    b.addEventListener("click", () => (etat.phase === "prete" ? retroApp.majInstaller() : retroApp.majTelecharger()));
+    retroApp.surMaj(montrerMaj); retroApp.majEtat().then(montrerMaj);
+    $("maj").addEventListener("click", () => ({ prete: retroApp.majInstaller, disponible: retroApp.majTelecharger, portable: retroApp.majPage })[maj.phase]?.() ?? retroApp.majVerifier().then(montrerMaj));
   }
 
   function demarrer() {
@@ -250,5 +255,5 @@
     const b = boutonDe(cur().cle); if (b) b.focus({ preventScroll: true });
     boucle();
   }
-  window.Borne = { h, dessin, rubrique, rafraichir, dessinerEcran, dessinerGros, dire, decor, titre, zoneMessage, choisir, aller, ouvrir, demander, demarrer, manettes, nomManette, active: () => active, choisi, etat: () => cur() };
+  window.Borne = { h, dessin, rubrique, rafraichir, dessinerEcran, dessinerGros, dire, decor, titre, zoneMessage, choisir, aller, ouvrir, demander, demarrer, montrerMaj, manettes, nomManette, active: () => active, choisi, etat: () => cur() };
 })();

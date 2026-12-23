@@ -135,7 +135,9 @@ ipcMain.handle("maj-etat", () => maj.etat());
 ipcMain.handle("maj-verifier", () => maj.verifier());
 ipcMain.handle("maj-telecharger", () => maj.telecharger());
 ipcMain.handle("maj-installer", () => maj.installer());
-ipcMain.handle("maj-page", () => shell.openExternal(maj.PAGE_VERSIONS));
+ipcMain.handle("maj-page", () => shell.openExternal(maj.page()));
+ipcMain.handle("maj-essais", () => maj.essais());
+ipcMain.handle("maj-regler-essais", (_e, oui) => { const v = maj.reglerEssais(Boolean(oui)); if (!["telechargement", "prete"].includes(maj.etat().phase)) maj.verifier(); return v; });
 ipcMain.handle("ouvrir-dossier", (_e, c) => { if (DOSSIERS[c]) shell.openPath(DOSSIERS[c]); return DOSSIERS[c] || null; });
 ipcMain.handle("chemin-dossier", (_e, c) => DOSSIERS[c] || null);
 

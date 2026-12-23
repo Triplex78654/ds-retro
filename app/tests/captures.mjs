@@ -126,7 +126,11 @@ try {
   await aller("accueil.html");
   verifier(await evaluer("document.querySelector('.jeton .nom span').textContent") === "Super Tilt Bro", "le dernier jeu lancé est le premier bouton");
   verifier(await evaluer("[...document.querySelectorAll('#droite .scores .valeur')].map(e => e.textContent).join()") === "42 min,1 h 35,12 min", "le tableau montre la durée des parties");
+  await evaluer("Borne.montrerMaj({ phase: 'disponible', nouvelle: '9.9.9' }); true");
+  verifier(await evaluer("!document.getElementById('maj').hidden && document.getElementById('maj').textContent === 'Mettre à jour Rétro'"), "le bouton de mise à jour est sur l'enseigne");
   await capture("borne-jeux");
+  await taille(800, 600); await capture("borne-maj-800"); await taille(1440, 900);
+  await evaluer("Borne.montrerMaj({ phase: 'a-jour', version: '0.0.0' }); true"); await capture("borne-a-jour");
   await console_("favoris");
   verifier(await evaluer("document.querySelectorAll('.jeton').length") === 2, "le levier ouvre les favoris");
   await evaluer("const q = document.getElementById('q'); q.value = 'demo'; q.dispatchEvent(new Event('input')); true");

@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld("retroApp", {
   majTelecharger: () => ipcRenderer.invoke("maj-telecharger"),
   majInstaller: () => ipcRenderer.invoke("maj-installer"),
   majPage: () => ipcRenderer.invoke("maj-page"),
+  majEssais: () => ipcRenderer.invoke("maj-essais"),
+  majReglerEssais: oui => ipcRenderer.invoke("maj-regler-essais", Boolean(oui)),
   surMaj: f => { const r = (_e, p) => f(p); ipcRenderer.on("maj-etat", r); return () => ipcRenderer.removeListener("maj-etat", r); },
   surProgression: f => { const r = (_e, p) => f(p); ipcRenderer.on("emulateur-progression", r); return () => ipcRenderer.removeListener("emulateur-progression", r); },
 });

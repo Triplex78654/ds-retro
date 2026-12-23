@@ -2,7 +2,8 @@
 # - À chaque modification de l'appli ou de la console : fichiers à télécharger dans l'onglet Actions.
 # - Nouveau numéro de version dans app/package.json : la version est publiée toute seule (Releases),
 #   et le bouton de mise à jour de l'appli la propose.
-# - Branche essai/… : version portable publiée en préversion (« essai-v… »), jamais proposée par le bouton de mise à jour.
+# - Branche essai/… : nouvelle `version` à suffixe (0.9.0-borne.2) = version de test. Le bouton de mise à jour la propose
+#   seulement à ceux qui reçoivent les versions de test, jamais aux autres.
 name: Appli Windows
 
 on:
@@ -78,20 +79,34 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Rétro ${version}" \
             --notes "Appli Windows Rétro. Prends l'installateur (Setup) ou la version portable. Avec l'installateur, les versions suivantes s'installent depuis l'appli (bouton en bas de l'accueil). Windows peut afficher un avertissement car l'appli n'est pas signée : « Informations complémentaires », puis « Exécuter quand même »."
+      - name: Garder la version de test précédente (pour essayer le bouton de mise à jour)
+        if: startsWith(github.ref, 'refs/heads/essai/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download versions-de-test --pattern '*-installation.exe' --dir precedente || echo "Pas encore de version de test."
       - name: Publier la version de test
-        # Préversion à part : « releases/latest » (page de téléchargement et mises à jour) ne la voit pas.
+        # Préversion à adresse fixe : « releases/latest » (page de téléchargement et mises à jour de tout le monde) ne la voit pas.
+        # Le bouton de l'appli la propose seulement à ceux qui reçoivent les versions de test (app/maj.js).
         if: startsWith(github.ref, 'refs/heads/essai/')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./app/package.json').version")
-          etiquette="essai-v${version}"
-          if gh release view "$etiquette" >/dev/null 2>&1; then
-            gh release upload "$etiquette" app/dist/*-portable.exe --clobber
-            exit 0
-          fi
-          gh release create "$etiquette" app/dist/*-portable.exe \
-            --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Rétro ${version} (version de test)" \
-            --notes "Version de test : la nouvelle interface en borne d'arcade et les recomps. Elle ne remplace pas ton Rétro installé : ferme-le, puis lance ce fichier. Elle retrouve tes jeux, tes émulateurs et tes sauvegardes. La version normale reste sur la page des versions."
+          case "$version" in *-*) ;; *) echo "Sur une branche essai, la version doit avoir un suffixe (0.9.0-borne.2)."; exit 1;; esac
+          notes="Versions de test de Rétro, avant tout le monde. Installe une fois le fichier « installation » : les suivantes, puis la version normale, arrivent par le bouton de mise à jour de l'appli. Tes jeux, émulateurs et sauvegardes restent. La version normale est sur la page des versions."
+          gh release view versions-de-test >/dev/null 2>&1 || gh release create versions-de-test --target "$GITHUB_SHA" --prerelease --latest=false --title "Versions de test" --notes "$notes"
+          gh release upload versions-de-test app/dist/*-installation.exe app/dist/*-portable.exe app/dist/*.blockmap --clobber
+          # La liste en dernier : elle ne montre jamais un fichier pas encore en ligne.
+          gh release upload versions-de-test app/dist/latest.yml --clobber
+          gh release edit versions-de-test --prerelease --latest=false --title "Versions de test · Rétro ${version}" --notes "$notes"
+          gh release view versions-de-test --json assets --jq '.assets[].name' | tr -d '\r' | grep '\.exe$' | grep -v -F "Retro-${version}-" | while read -r ancien; do gh release delete-asset versions-de-test "$ancien" --yes; done || true
+      - name: Essayer le bouton de mise à jour
+        if: startsWith(github.ref, 'refs/heads/essai/')
+        shell: bash
+        run: |
+          version=$(node -p "require('./app/package.json').version")
+          precedente=$(ls precedente/*-installation.exe 2>/dev/null | head -1 || true)
+          if [ -z "$precedente" ] || [[ "$precedente" == *"Retro-${version}-"* ]]; then echo "Pas de version plus ancienne à mettre à jour."; exit 0; fi
+          node app/tests/maj.mjs "$precedente" "$version"
