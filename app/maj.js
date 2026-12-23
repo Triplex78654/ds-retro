@@ -92,6 +92,8 @@ module.exports = {
       const derniere = r && r.updateInfo && r.updateInfo.version;
       if (derniere && derniere !== prete) { await updater.downloadUpdate(); if (etat.phase !== "prete") return; }
     } catch (e) { /* hors ligne : on installe celle déjà téléchargée */ changer({ phase: "prete", nouvelle: prete }); }
-    setImmediate(() => updater.quitAndInstall(false, true));
+    // Sans aucune question : Rétro se ferme, la nouvelle version s'installe au même endroit, puis Rétro se rouvre.
+    changer({ phase: "installation" });
+    setTimeout(() => updater.quitAndInstall(true, true), 1200);
   },
 };

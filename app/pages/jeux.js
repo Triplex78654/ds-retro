@@ -211,7 +211,7 @@
     if (!window.retroApp || !retroApp.majEtat) return;
     bouton.hidden = false;
     const TEXTES = {
-      inconnue: ["Chercher une mise à jour"], "a-jour": ["À jour · revérifier"], recherche: ["Recherche…", true],
+      inconnue: ["Chercher une mise à jour"], "a-jour": ["À jour · revérifier"], recherche: ["Recherche…", true], installation: ["Rétro se rouvre bientôt…", true],
       developpement: ["Mises à jour : appli installée seulement", true], portable: ["Télécharger la nouvelle version"],
       erreur: ["Mise à jour impossible · réessayer"],
     };

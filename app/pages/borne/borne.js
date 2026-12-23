@@ -232,14 +232,14 @@
   for (const e of ["gamepadconnected", "gamepaddisconnected"]) addEventListener(e, () => { etatManettes(); if (active === "manettes") dessiner(); });
 
   // ---------- Mise à jour de l'appli : toujours sur l'enseigne, en jaune quand il y a quelque chose à faire ----------
-  const MAJ = { inconnue: "Chercher une mise à jour", recherche: "Recherche…", "a-jour": "Rétro est à jour", erreur: "Mise à jour : réessayer" };
+  const MAJ = { inconnue: "Chercher une mise à jour", recherche: "Recherche…", "a-jour": "Rétro est à jour", erreur: "Mise à jour : réessayer", installation: "Rétro se rouvre bientôt…" };
   let maj = {};
   function montrerMaj(e) {
     maj = e;
     const b = $("maj"), agir = ["disponible", "prete", "portable"].includes(e.phase);
     b.hidden = e.phase === "developpement";
     b.textContent = e.phase === "disponible" ? "Mettre à jour Rétro" : e.phase === "telechargement" ? "Mise à jour " + (e.pourcent || 0) + " %" : e.phase === "prete" ? "Redémarrer Rétro" : e.phase === "portable" ? "Télécharger la nouvelle version" : MAJ[e.phase] || MAJ.inconnue;
-    b.disabled = e.phase === "telechargement" || e.phase === "recherche";
+    b.disabled = ["telechargement", "recherche", "installation"].includes(e.phase);
     b.classList.toggle("principal", agir);
     b.title = agir && e.nouvelle ? "Version " + e.nouvelle : e.phase === "erreur" ? e.erreur || "" : e.version ? "Version " + e.version + ". Clique pour vérifier." : "";
   }
