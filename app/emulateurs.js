@@ -241,8 +241,9 @@ const extraire = (archive, vers) => new Promise((ok, ko) => execFile(sept(), ["x
 
 // Si plus rien n'arrive pendant 45 s (connexion coupée), le téléchargement s'arrête avec un message clair.
 const SILENCE_MAX = 45000;
-async function telecharger(url, vers, progression, texte, sha256) {
+async function telecharger(url, vers, progression, texte, sha256, annulation) {
   const arret = new AbortController();
+  if (annulation) annulation.addEventListener("abort", () => arret.abort(), { once: true });
   let minuteur = setTimeout(() => arret.abort(), SILENCE_MAX);
   const relancer = () => { clearTimeout(minuteur); minuteur = setTimeout(() => arret.abort(), SILENCE_MAX); };
   const empreinte = require("node:crypto").createHash("sha256");
@@ -265,6 +266,7 @@ async function telecharger(url, vers, progression, texte, sha256) {
     }
   } catch (e) {
     sortie.destroy();
+    if (annulation && annulation.aborted) throw new Error("Téléchargement arrêté");
     if (arret.signal.aborted) throw new Error("La connexion s'est arrêtée pendant le téléchargement. Réessaie");
     throw e;
   } finally { clearTimeout(minuteur); }
@@ -686,4 +688,4 @@ async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   return code;
 }
 
-module.exports = { edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };
+module.exports = { json, telecharger, extraire, API_GITHUB, dossierDe, exeDe, edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, lancer };

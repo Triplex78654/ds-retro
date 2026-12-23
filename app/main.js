@@ -15,9 +15,10 @@ if (DEMO) { app.setPath("userData", path.join(DEMO, "donnees")); app.setPath("do
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let fenetre = null;
+const fs = require("node:fs");
 // Un dossier de jeux par console, dans Documents\\Rétro : ce qui est posé là apparaît dans le catalogue.
 const NOMS_DOSSIERS = { ds: "DS", nes: "NES", snes: "Super Nintendo", n64: "Nintendo 64", psx: "PlayStation", "3ds": "3DS",
-  switch: "Switch", switch2: "Switch 2", psp: "PSP", ps2: "PlayStation 2", ps3: "PlayStation 3", ps4: "PlayStation 4", ps5: "PlayStation 5", xbox: "Xbox", x360: "Xbox 360" };
+  switch: "Switch", switch2: "Switch 2", psp: "PSP", ps2: "PlayStation 2", ps3: "PlayStation 3", ps4: "PlayStation 4", ps5: "PlayStation 5", xbox: "Xbox", x360: "Xbox 360", gc: "GameCube" };
 function dossiersDeJeux() {
   const fs = require("node:fs");
   const racine = path.join(app.getPath("documents"), "Rétro");
@@ -108,7 +109,7 @@ async function lancer() {
 
   fenetre = new BrowserWindow({
     width: 1280, height: 820, minWidth: 640, minHeight: 480,
-    backgroundColor: "#1b1e24", title: "Rétro", autoHideMenuBar: true,
+    backgroundColor: "#ffc31f", title: "Rétro", autoHideMenuBar: true,
     icon: path.join(__dirname, "site", "images", "icone-180.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -211,7 +212,7 @@ function rechercheAuto(choisis) {
     const trouves = await require("./recherche").chercher(endroits, {
       sept, progression: p => signaler({ ...p, auto: true }),
       // Pas les dossiers de jeux de l'appli (déjà au catalogue), ni ses émulateurs, ni l'appli elle-même.
-      exclure: Object.values(DOSSIERS).filter(d => d !== DOSSIERS.switch2).concat([app.getPath("userData"), path.dirname(app.getPath("exe"))]),
+      exclure: Object.values(DOSSIERS).filter(d => d !== DOSSIERS.switch2).concat([sauvegardes().racine, app.getPath("userData"), path.dirname(app.getPath("exe"))]),
     });
     // Ranger les nouveaux jeux, retirer ceux qui ont été supprimés.
     // Un disque débranché n'efface rien : ses jeux sont juste cachés jusqu'à son retour.
@@ -310,6 +311,80 @@ ipcMain.handle("lancer-externe", async (e, c, nom, options) => {
     return { ok: false, erreur: String(err.message || err) };
   }
 });
+// ---------- Recomps : jeux recompilés en programmes PC (recomps.js) ----------
+// Les copies du joueur pour une console : son dossier de jeux et ce que la recherche a trouvé.
+function copiesDuJoueur(c) {
+  const vus = new Map();
+  try { for (const f of fs.readdirSync(DOSSIERS[c], { withFileTypes: true })) if (f.isFile() && !f.name.startsWith(".")) vus.set(f.name, path.join(DOSSIERS[c], f.name)); } catch (e) {}
+  for (const x of bibliotheque()[c] || []) if (!vus.has(x.nom) && fs.existsSync(x.chemin)) vus.set(x.nom, x.chemin);
+  return [...vus].map(([nom, chemin]) => ({ nom, chemin }));
+}
+let moteurRecomps = null;
+function recomps() {
+  if (!moteurRecomps) {
+    const R = require("./recomps");
+    moteurRecomps = R.creer({
+      racine: path.join(app.getPath("userData"), "recomps"), temp: app.getPath("temp"), api: emulateurs.API_GITHUB,
+      json: emulateurs.json, telecharger: emulateurs.telecharger, extraire: emulateurs.extraire, executer: R.executer,
+      copies: copiesDuJoueur, jeux: c => copiesDuJoueur(c).map(x => x.chemin),
+    });
+  }
+  return moteurRecomps;
+}
+const essayer = async f => { try { return { ok: true, ...(await f()) }; } catch (err) { return { ok: false, erreur: String(err.message || err) }; } };
+ipcMain.handle("recomps-tout", () => recomps().tout());
+ipcMain.handle("recomps-correspondances", () => recomps().correspondances());
+ipcMain.handle("recomps-copie", (_e, id) => essayer(async () => { const c = await recomps().chercherCopie(String(id)); return { etat: c.etat, nom: c.chemin && path.basename(c.chemin) }; }));
+ipcMain.handle("recomps-derniere-version", (_e, id) => recomps().derniereVersion(String(id)));
+ipcMain.handle("recomps-dossier", (_e, id) => { const d = recomps().dossierJeu(String(id)); if (fs.existsSync(d)) shell.openPath(d); return fs.existsSync(d); });
+ipcMain.handle("recomps-annuler", (_e, id) => recomps().annuler(String(id)));
+ipcMain.handle("recomps-installer", (e, id) => essayer(async () => ({ etat: await recomps().installer(String(id), p => { if (!e.sender.isDestroyed()) e.sender.send("recomps-progression", p); }) })));
+ipcMain.handle("recomps-donner-copie", async (e, id) => {
+  const { dialog } = require("electron");
+  const choix = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: "Choisis ta copie du jeu", properties: ["openFile"], filters: [{ name: "Tous les fichiers", extensions: ["*"] }] });
+  if (choix.canceled || !choix.filePaths.length) return { ok: false, annule: true };
+  return essayer(async () => ({ etat: (await recomps().donnerCopie(String(id), choix.filePaths[0])).etat, nom: path.basename(choix.filePaths[0]) }));
+});
+ipcMain.handle("recomps-lancer", async (e, id, options) => {
+  const f = BrowserWindow.fromWebContents(e.sender);
+  let aide = null;
+  const r = await essayer(() => recomps().lancer(String(id), {
+    manette: Boolean(options && options.manette),
+    avant: async c => {
+      if (c.aide) {
+        if (c.copie) require("electron").clipboard.writeText(c.copie);
+        aide = c.aide;
+        const { dialog } = require("electron");
+        await dialog.showMessageBox(f, { type: "info", title: "Premier lancement", message: c.aide, buttons: ["C'est parti"], noLink: true });
+      }
+      f.minimize();
+    },
+  }));
+  if (!f.isDestroyed()) { f.restore(); f.focus(); }
+  return { ...r, aide };
+});
+
+// ---------- Copies de sécurité des sauvegardes (sauvegardes.js) ----------
+let moteurSauvegardes = null;
+function sauvegardes() {
+  if (!moteurSauvegardes) {
+    moteurSauvegardes = require("./sauvegardes").creer({
+      racine: path.join(app.getPath("documents"), "Rétro", "Sauvegardes"),
+      dossierEmulateur: c => { const exe = emulateurs.exeDe(c); return exe ? path.dirname(exe) : null; },
+      appData: DEMO ? path.join(DEMO, "appdata") : process.env.APPDATA || null,
+      recomps: () => recomps().ajoutes(),
+    });
+  }
+  return moteurSauvegardes;
+}
+// Sauvegardes des jeux joués dans Rétro : elles vivent dans la page (IndexedDB), qui les envoie ici.
+const internesPropres = l => (Array.isArray(l) ? l : []).slice(0, 2000).filter(x => x && x.donnees instanceof Uint8Array && x.donnees.length <= 64 << 20)
+  .map(x => ({ base: String(x.base), magasin: String(x.magasin), id: String(x.id), nom: String(x.nom), donnees: x.donnees }));
+ipcMain.handle("sauvegardes-etat", () => sauvegardes().etat());
+ipcMain.handle("sauvegardes-copier", (_e, internes) => essayer(async () => ({ copie: await sauvegardes().copier(internesPropres(internes)) })));
+ipcMain.handle("sauvegardes-remettre", (_e, nom, internes) => essayer(() => sauvegardes().remettre(String(nom), internesPropres(internes))));
+ipcMain.handle("sauvegardes-dossier", () => { fs.mkdirSync(sauvegardes().racine, { recursive: true }); return shell.openPath(sauvegardes().racine); });
+
 ipcMain.handle("plein-ecran", e => { const f = BrowserWindow.fromWebContents(e.sender); f.setFullScreen(!f.isFullScreen()); return f.isFullScreen(); });
 app.on("second-instance", () => { if (fenetre) { if (fenetre.isMinimized()) fenetre.restore(); fenetre.focus(); } });
 app.whenReady().then(lancer);

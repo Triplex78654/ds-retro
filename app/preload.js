@@ -21,6 +21,22 @@ contextBridge.exposeInMainWorld("retroApp", {
     // Lettre de chaque touche du clavier (ex. KeyW → « z » en AZERTY), pour régler les touches des émulateurs par position.
     disposition: Object.fromEntries(Object.entries((options && options.disposition) || {}).filter(([k, v]) => /^Key[A-Z]$/.test(k) && /^[a-z]$/i.test(String(v))).map(([k, v]) => [k, String(v)])),
   }),
+  // Recomps
+  recompsTout: () => ipcRenderer.invoke("recomps-tout"),
+  recompsCorrespondances: () => ipcRenderer.invoke("recomps-correspondances"),
+  recompCopie: id => ipcRenderer.invoke("recomps-copie", String(id)),
+  recompDonnerCopie: id => ipcRenderer.invoke("recomps-donner-copie", String(id)),
+  recompInstaller: id => ipcRenderer.invoke("recomps-installer", String(id)),
+  recompAnnuler: id => ipcRenderer.invoke("recomps-annuler", String(id)),
+  recompLancer: (id, options) => ipcRenderer.invoke("recomps-lancer", String(id), { manette: Boolean(options && options.manette) }),
+  recompDossier: id => ipcRenderer.invoke("recomps-dossier", String(id)),
+  recompDerniereVersion: id => ipcRenderer.invoke("recomps-derniere-version", String(id)),
+  surRecomp: f => { const r = (_e, p) => f(p); ipcRenderer.on("recomps-progression", r); return () => ipcRenderer.removeListener("recomps-progression", r); },
+  // Copies de sécurité des sauvegardes
+  sauvegardesEtat: () => ipcRenderer.invoke("sauvegardes-etat"),
+  sauvegardesCopier: internes => ipcRenderer.invoke("sauvegardes-copier", internes),
+  sauvegardesRemettre: (nom, internes) => ipcRenderer.invoke("sauvegardes-remettre", String(nom), internes),
+  sauvegardesDossier: () => ipcRenderer.invoke("sauvegardes-dossier"),
   majEtat: () => ipcRenderer.invoke("maj-etat"),
   majVerifier: () => ipcRenderer.invoke("maj-verifier"),
   majTelecharger: () => ipcRenderer.invoke("maj-telecharger"),

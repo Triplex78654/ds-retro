@@ -558,3 +558,132 @@ test("Eden : la manette réglée dans un émulateur Switch sert aux autres de la
   // Sans manette branchée : profil clavier/souris, comme avant.
   assert.equal(eden.reglerCommandes(sw2, false).manette, false);
 });
+
+// ---------- Recomps ----------
+const Recomps = require("../recomps.js");
+const tmpDossier = nom => fs.mkdtempSync(path.join(os.tmpdir(), "retro-" + nom + "-"));
+
+test("recomps : le catalogue ne contient que des projets GitHub sains et des consoles connues", () => {
+  const ids = new Set();
+  for (const r of Recomps.CATALOGUE) {
+    assert.match(r.id, /^[\w-]{1,80}$/); assert.ok(!ids.has(r.id), r.id); ids.add(r.id);
+    assert.match(r.depot, /^[\w.-]+\/[\w.-]+$/);
+    assert.ok(["nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "switch2"].includes(r.console), r.console);
+    if (r.exe) assert.equal(path.win32.basename(r.exe), r.exe);
+    if (r.rom) { assert.equal(path.win32.basename(r.rom.fichier), r.rom.fichier); assert.match(r.rom.crc32, /^[0-9a-f]{8}$/); }
+    for (const a of (r.disque && r.disque.arguments) || []) assert.doesNotMatch(a, /["'\s\\]|\.\./);
+  }
+  assert.ok(ids.size > 300);
+});
+
+test("recomps : le bon fichier Windows est choisi parmi ceux d'une publication", () => {
+  const f = (name, size = 1) => ({ name, size, browser_download_url: "https://github.com/x/y/releases/download/v1/" + name });
+  const choix = (...noms) => { const x = Recomps.choisirFichier(noms.map(n => f(n))); return x && x.name; };
+  assert.equal(choix("Zelda64Recompiled-v1.2.2-Linux-X64.zip", "Zelda64Recompiled-v1.2.2-Windows.zip", "Zelda64Recompiled-v1.2.2-macos.zip"), "Zelda64Recompiled-v1.2.2-Windows.zip");
+  assert.equal(choix("jeu-windows-arm64.zip", "jeu-windows-x64.zip", "jeu-windows-x64-pdb.zip"), "jeu-windows-x64.zip");
+  assert.equal(choix("jeu-win64-update.zip", "jeu-win64.zip"), "jeu-win64.zip");
+  assert.equal(choix("Source.zip", "jeu.AppImage", "jeu.apk"), null);
+  assert.equal(Recomps.choisirFichier([f("..\\mal.zip"), { name: "bon.zip", size: 1, browser_download_url: "file:///c:/x.zip" }]), null);
+});
+
+test("recomps : un jeu du PC est reconnu par son nom, sans confondre les suites", () => {
+  assert.ok(Recomps.memeJeu("The Legend of Zelda: Majora's Mask", "Legend of Zelda, The - Majora's Mask (USA) (Rev 1).z64"));
+  assert.ok(Recomps.memeJeu("Pokémon Pokopia", "Pokopia BASE GAME"));
+  assert.ok(Recomps.memeJeu("Mario Kart 8 Deluxe", "Mario Kart 8 Deluxe [0100152000022000][v0].nsp"));
+  assert.ok(!Recomps.memeJeu("Mario Party", "Mario Party 2 (USA).z64"));
+  assert.ok(!Recomps.memeJeu("Super Mario 64", "Super Mario Kart (USA).sfc"));
+});
+
+test("recomps : les disques et les arguments GameCube suivent la région", async () => {
+  const d = tmpDossier("disque"), iso = path.join(d, "a.iso"), b = Buffer.alloc(64);
+  b.write("GLMP01", 0, "latin1"); fs.writeFileSync(iso, b);
+  const info = await Recomps.disqueGc(iso);
+  assert.deepEqual(info, { code: "GLMP01", numero: 0, revision: 0 });
+  const def = { codes: ["GLME01@0", "GLMP01@0"], formats: ["iso"], arguments: ["GLME01?--us-disc", "GLMP01?--pal-disc", "{disc}", "fullscreen?--fullscreen"], env: { PLEIN: "{fullscreen01}" } };
+  assert.equal(Recomps.disqueConvient(def, info, iso), "oui");
+  assert.equal(Recomps.disqueConvient({ ...def, formats: ["rvz"] }, info, iso), "format");
+  assert.equal(Recomps.disqueConvient(def, { ...info, revision: 2 }, iso), "autre");
+  assert.deepEqual(Recomps.argumentsDisque(def, iso, "GLMP01"), { args: ["--pal-disc", iso, "--fullscreen"], env: { PLEIN: "1" } });
+  // Cartouche N64 lue dans les trois ordres d'octets
+  const z = Buffer.alloc(64); z.writeUInt32BE(0x80371240, 0); z.write("ZS", 0x3c, "latin1");
+  for (const [ext, f] of [["z64", x => x], ["v64", x => Buffer.from(x).swap16()], ["n64", x => Buffer.from(x).swap32()]]) {
+    fs.writeFileSync(path.join(d, "a." + ext), f(z)); assert.equal(await Recomps.cartoucheN64(path.join(d, "a." + ext)), "ZS");
+  }
+});
+
+// Un moteur branché sur un faux GitHub : rien n'est téléchargé pour de vrai.
+function moteurDeTest(publications, contenu, copies = {}) {
+  const racine = tmpDossier("recomps"), lances = [];
+  const m = Recomps.creer({
+    racine: path.join(racine, "recomps"), temp: racine, api: "https://api.test",
+    json: async url => { const x = publications[url.replace("https://api.test/repos/", "")]; if (!x) throw new Error("404"); return x; },
+    telecharger: async (url, vers, progression, _t, sha, signal) => { if (signal.aborted) throw new Error("Téléchargement arrêté"); progression({ recus: 1, total: 2 }); fs.writeFileSync(vers, url); },
+    extraire: async (_a, vers) => { for (const [n, c] of Object.entries(contenu)) { fs.mkdirSync(path.dirname(path.join(vers, n)), { recursive: true }); fs.writeFileSync(path.join(vers, n), c); } },
+    executer: async (exe, args, o) => { lances.push({ exe: path.basename(exe), args, env: o.env || {} }); },
+    copies: c => copies[c] || [], jeux: c => (copies[c] || []).map(x => x.chemin),
+  });
+  return { m, lances, racine };
+}
+
+test("recomps : installation, copie du joueur posée, lancement direct, mise à jour sans perdre les sauvegardes", async () => {
+  const r = Recomps.CATALOGUE.find(x => x.reglage === "snesrecomp"), d = tmpDossier("roms");
+  // Une ROM de test dont l'empreinte remplace, le temps du test, celle du catalogue.
+  const contenuRom = Buffer.alloc(2048, 7), avant = { ...r.rom };
+  r.rom = { nom: "Jeu de test (USA)", fichier: avant.fichier, crc32: Recomps.crc32(contenuRom) };
+  try {
+    fs.writeFileSync(path.join(d, "renommé.smc"), Buffer.concat([Buffer.alloc(512), contenuRom])); // avec l'en-tête d'un ancien copieur
+    const pub = v => ({ tag_name: v, assets: [{ name: "jeu-windows-x64.zip", size: 10, browser_download_url: "https://github.com/x/y/jeu.zip", digest: "sha256:" + "a".repeat(64) }] });
+    const publications = { [r.depot + "/releases/latest"]: pub("v1") };
+    const { m, lances } = moteurDeTest(publications, { "Projet/jeu.exe": "exe", "Projet/config.ini": "[Controller]\nSourceP1 = 1\n" }, { snes: [{ nom: "renommé.smc", chemin: path.join(d, "renommé.smc") }] });
+    const etapes = [];
+    const e = await m.installer(r.id, p => etapes.push(p.etape));
+    assert.equal(e.installe, true); assert.equal(e.version, "v1"); assert.equal(e.verifie, true);
+    assert.deepEqual([...new Set(etapes)], ["telecharger", "verifier", "extraire", "ranger", "preparer", "fini"]);
+    const jeu = m.dossierJeu(r.id);
+    assert.equal(Recomps.crc32(fs.readFileSync(path.join(jeu, r.rom.fichier))), r.rom.crc32); // en-tête retiré
+    await m.lancer(r.id, { manette: true });
+    assert.deepEqual(lances[0].args, ["--no-launcher"]);
+    assert.match(fs.readFileSync(path.join(jeu, "config.ini"), "utf8"), /SourceP1 = 2/);
+    // Sauvegarde créée par le jeu, réglage changé par le joueur : une mise à jour les garde.
+    fs.mkdirSync(path.join(jeu, "saves")); fs.writeFileSync(path.join(jeu, "saves", "partie.srm"), "score");
+    publications[r.depot + "/releases/latest"] = pub("v2");
+    await m.installer(r.id, () => {});
+    assert.equal(m.etat(r.id).version, "v2");
+    assert.equal(fs.readFileSync(path.join(jeu, "saves", "partie.srm"), "utf8"), "score");
+    assert.match(fs.readFileSync(path.join(jeu, "config.ini"), "utf8"), /SourceP1 = 2/);
+    assert.deepEqual(m.ajoutes().find(x => x.id === r.id).fichiers.map(f => f.rel), ["saves/partie.srm"]);
+    assert.deepEqual((await m.correspondances())["snes:renommé.smc"], Recomps.CATALOGUE.filter(x => x.rom && x.rom.crc32 === r.rom.crc32).map(x => x.id));
+  } finally { r.rom = avant; }
+});
+
+test("recomps : sans copie, ou avec une mauvaise copie, le message dit ce qu'il faut", async () => {
+  const r = Recomps.CATALOGUE.find(x => x.reglage === "nesrecomp"), d = tmpDossier("nes");
+  const { m } = moteurDeTest({ [r.depot + "/releases"]: null, [r.depot + "/releases?per_page=15"]: [{ tag_name: "pre1", assets: [{ name: "jeu-win64.zip", size: 1, browser_download_url: "https://github.com/x/y/jeu.zip" }] }] }, { "jeu.exe": "x" });
+  await m.installer(r.id, () => {}); // seulement une préversion publiée : elle est prise
+  assert.equal(m.etat(r.id).version, "pre1"); assert.equal(m.etat(r.id).verifie, false);
+  await assert.rejects(m.lancer(r.id), e => e.message.includes(r.rom.nom));
+  fs.writeFileSync(path.join(d, "faux.nes"), Buffer.concat([Buffer.from("NES\x1a", "latin1"), Buffer.alloc(100)]));
+  await assert.rejects(m.donnerCopie(r.id, path.join(d, "faux.nes")), /pas la version attendue/);
+  assert.throws(() => m.installer("inconnue", () => {}), /inconnue/);
+});
+
+// ---------- Copies de sécurité ----------
+test("sauvegardes : copier, puis remettre une copie sans rien perdre", async () => {
+  const d = tmpDossier("sauvegardes"), psp = path.join(d, "psp"), jeu = path.join(psp, "memstick", "PSP", "SAVEDATA", "ULUS1");
+  fs.mkdirSync(jeu, { recursive: true }); fs.writeFileSync(path.join(jeu, "DATA.BIN"), "niveau 3");
+  const x360 = path.join(d, "x360"); fs.mkdirSync(path.join(x360, "content", "E03", "4D5", "00000001", "s1"), { recursive: true }); fs.mkdirSync(path.join(x360, "content", "000", "4D5", "00000002"), { recursive: true });
+  fs.writeFileSync(path.join(x360, "content", "E03", "4D5", "00000001", "s1", "save.dat"), "x"); fs.writeFileSync(path.join(x360, "content", "000", "4D5", "00000002", "dlc.pak"), "gros");
+  const s = require("../sauvegardes.js").creer({ racine: path.join(d, "copies"), dossierEmulateur: c => ({ psp, x360 })[c] || null, appData: null });
+  const e = await s.etat();
+  assert.deepEqual(e.sources.map(x => [x.id, x.nombre]), [["psp", 1], ["x360", 1]]); // le contenu téléchargé n'est pas pris
+  const internes = [{ base: "retro-salon", magasin: "sauvegardes", id: "nes:Jeu.nes|1", nom: "Jeu", donnees: new Uint8Array([1, 2, 3]) }];
+  const c = await s.copier(internes);
+  assert.equal(c.sources.length, 3);
+  fs.writeFileSync(path.join(jeu, "DATA.BIN"), "niveau 9");
+  const r = await s.remettre(c.nom, internes);
+  assert.equal(fs.readFileSync(path.join(jeu, "DATA.BIN"), "utf8"), "niveau 3");
+  assert.deepEqual([...r.internes[0].donnees], [1, 2, 3]); assert.equal(r.internes[0].id, "nes:Jeu.nes|1");
+  assert.equal(fs.readFileSync(path.join(d, "copies", r.avant, "psp", "memstick", "PSP", "SAVEDATA", "ULUS1", "DATA.BIN"), "utf8"), "niveau 9");
+  await assert.rejects(s.remettre("../psp"), /inconnue/);
+  assert.equal((await s.etat()).copies.length, 2);
+});
