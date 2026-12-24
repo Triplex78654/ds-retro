@@ -52,7 +52,7 @@
     prevenir();
   });
 
-  const lien = r => "https://github.com/" + r.depot;
+  const lien = r => r.page || "https://github.com/" + r.depot;
   // Un projet d'un inconnu ne s'installe jamais sans que le joueur l'ait vu.
   async function installer(id) {
     const r = S.parId.get(id), e = etat(id);
@@ -61,7 +61,7 @@
       const rep = await demander({
         titre: "Installer " + r.projet + " ?",
         contenu: [
-          h("p", {}, "C'est un vrai programme Windows, fait par des passionnés et pas par Rétro. Il vient de leur page : ", h("a", { href: lien(r), target: "_blank", rel: "noopener" }, "github.com/" + r.depot), "."),
+          h("p", {}, "C'est un vrai programme Windows, fait par des passionnés et pas par Rétro. Il vient de leur page : ", h("a", { href: lien(r), target: "_blank", rel: "noopener" }, lien(r).replace("https://", "")), "."),
           h("p", {}, "Rétro vérifie que le fichier reçu est bien celui publié là-bas, mais pas ce que fait le programme. Installe-le si tu fais confiance au projet."),
           h("p", {}, "Le jeu n'est pas dedans : il faut ta propre copie."),
         ],

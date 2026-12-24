@@ -1,6 +1,6 @@
 // Recomps : des jeux recompilés en vrais programmes PC par leurs auteurs, à partir de la copie du joueur.
-// Rétro ne fournit aucun jeu. Il télécharge le projet depuis sa page GitHub officielle, vérifie l'empreinte
-// publiée par GitHub, le range à part, lui donne la copie du joueur quand c'est possible, puis le lance.
+// Rétro ne fournit aucun jeu. Il télécharge le projet depuis sa page officielle (GitHub, ou la forge du projet),
+// vérifie l'empreinte publiée, le range à part, lui donne la copie du joueur quand c'est possible, puis le lance.
 // La liste des projets est figée dans l'appli (recomps-catalogue.json) : rien d'autre ne peut être installé.
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
@@ -267,7 +267,20 @@ function creer(outils) {
   }
 
   // ---------- Publications GitHub ----------
+  // Projet qui a sa propre forge (Forgejo) : l'empreinte vient du fichier SHA256SUMS de la publication, et elle est obligatoire.
+  // Si la forge ne donne pas sa liste, la version connue de Rétro (« secours », empreinte figée) est prise à la place.
+  async function publicationForge(r) {
+    try {
+      const v = await outils.json(`${r.forge}/api/v1/repos/${r.depot}/releases/latest`), base = `${r.forge}/${r.depot}/releases/download/`;
+      const assets = (v.assets || []).filter(x => String(x.browser_download_url).startsWith(base)), motif = new RegExp(r.fichier);
+      const a = assets.find(x => motif.test(x.name)), sommes = assets.find(x => x.name === "SHA256SUMS");
+      const ligne = a && sommes && (await outils.texte(sommes.browser_download_url)).split(/\r?\n/).map(l => l.match(/^([0-9a-f]{64})\s+\*?(.+)$/i)).find(m => m && m[2].trim().replace(/^\.\//, "") === a.name);
+      if (ligne) return { version: String(v.tag_name || ""), nom: a.name, url: a.browser_download_url, taille: a.size || 0, sha256: ligne[1].toLowerCase() };
+    } catch (e) { /* forge muette : version connue */ }
+    return { taille: 0, ...r.secours };
+  }
   async function publication(r) {
+    if (r.forge) return publicationForge(r);
     let v = null;
     try { v = await outils.json(`${outils.api}/repos/${r.depot}/releases/latest`); } catch (e) { /* que des préversions */ }
     let a = v && choisirFichier(v.assets);
@@ -309,7 +322,7 @@ function creer(outils) {
       const extrait = path.join(tmp, "extrait");
       fs.mkdirSync(extrait);
       dire("extraire", "Ouverture du projet…");
-      if (/\.exe$/i.test(fichier)) fs.copyFileSync(fichier, path.join(extrait, path.basename(fichier)));
+      if (/\.exe$/i.test(fichier)) fs.copyFileSync(fichier, path.join(extrait, r.forge ? r.exe : path.basename(fichier))); // nom fixe : une mise à jour remplace l'ancien
       else {
         await outils.extraire(fichier, extrait);
         // Certaines publications emballent une archive dans une autre.
@@ -387,7 +400,7 @@ function creer(outils) {
     } else if (!f.lance) {
       const c = m === "demande" ? await chercherCopie(id) : { etat: "assistant" };
       copie = c.etat === "trouvee" ? c.chemin : null;
-      aide = m === "assistant" ? "L'assistant de " + r.projet + " s'ouvre : il construit le jeu avec ta copie. Suis ses étapes."
+      aide = r.aide ? r.aide : m === "assistant" ? "L'assistant de " + r.projet + " s'ouvre : il construit le jeu avec ta copie. Suis ses étapes."
         : copie ? r.projet + " va te demander ta copie du jeu. Son chemin est déjà copié : colle-le avec Ctrl + V." : r.projet + " va te demander ta copie du jeu : choisis ton fichier Nintendo 64.";
     }
     return { exe, args, env, dir, aide, copie };
@@ -413,7 +426,7 @@ function creer(outils) {
     let noms = []; try { noms = fs.readdirSync(racine); } catch (e) {}
     for (const n of noms) if (PAR_ID.has(n)) etats[n] = etat(n);
     for (const id of enCours.keys()) etats[id] = etat(id);
-    return { recomps: CATALOGUE.map(r => ({ id: r.id, console: r.console, jeu: r.jeu, projet: r.projet, depot: r.depot, description: r.description || "", conseille: Boolean(r.conseille), etoiles: r.etoiles || 0, methode: methode(r), attendu: r.rom ? r.rom.nom : r.disque ? r.disque.nom : "" })), etats };
+    return { recomps: CATALOGUE.map(r => ({ id: r.id, console: r.console, jeu: r.jeu, projet: r.projet, depot: r.depot, page: r.page || "https://github.com/" + r.depot, description: r.description || "", conseille: Boolean(r.conseille), etoiles: r.etoiles || 0, methode: methode(r), attendu: r.rom ? r.rom.nom : r.disque ? r.disque.nom : "" })), etats };
   }
   // Ce que le joueur (ou le jeu) a ajouté à côté d'une recomp : sauvegardes et réglages, sans la copie du jeu ni les gros fichiers extraits.
   function ajoutes() {

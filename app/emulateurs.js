@@ -184,6 +184,11 @@ async function json(url) {
   if (!r.ok) throw new Error("Le site de l'émulateur ne répond pas (" + r.status + ")");
   return r.json();
 }
+async function texte(url) {
+  const r = await net.fetch(url, { headers: { "User-Agent": "Retro-app" } });
+  if (!r.ok) throw new Error("Le site du projet ne répond pas (" + r.status + ")");
+  return r.text();
+}
 // avant : true pour un projet qui ne publie que des préversions (on prend la plus récente qui a un fichier Windows).
 async function depuisGithub(depot, motif, { avant = false } = {}) {
   let v, a;
@@ -773,4 +778,4 @@ async function lancerPrepare(c, e, exe, jeu, cheminJeu, options) {
   return code;
 }
 
-module.exports = { json, telecharger, extraire, API_GITHUB, dossierDe, exeDe, edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, choisirFritchii, lancer };
+module.exports = { json, texte, telecharger, extraire, API_GITHUB, dossierDe, exeDe, edenLike, depuisGithub, reglerXemu, ebootDe, fichierPrincipalSwitch2, preparerVueSwitch2, cibleSwitch2, etatSysteme, EMULATEURS, etat, installer, derniereVersion, importerSysteme, importerMod, retirerMod, choisirFritchii, lancer };

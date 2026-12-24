@@ -17,7 +17,9 @@ const ECARTES = /android|\[discontinued\]/i;
 // choisissent le projet montré en premier quand un jeu en a plusieurs.
 const dossier = path.dirname(fileURLToPath(import.meta.url));
 let rapport = {}; try { rapport = JSON.parse(fs.readFileSync(path.join(dossier, "recomps-verifiees.json"), "utf8")); } catch (e) { console.warn("Pas de rapport de vérification : rien n'est écarté."); }
-const vus = new Set();
+// Projets ajoutés à la main, absents de Mango (Longshot, sur sa propre forge).
+const ajouts = JSON.parse(fs.readFileSync(path.join(dossier, "recomps-ajouts.json"), "utf8"));
+const vus = new Set(ajouts.map(x => x.id));
 const recomps = [...(m.items || []), ...(m.more_items || []), ...(m.newer_items || [])].filter(x => {
   if (!CONSOLES[x.platform] || !DEPOT.test(x.repo) || ECARTES.test(x.project_name) || !/^[\w-]{1,80}$/.test(x.id) || vus.has(x.id) || (rapport[x.id] && rapport[x.id].probleme)) return false;
   vus.add(x.id); return true;
@@ -34,6 +36,7 @@ const recomps = [...(m.items || []), ...(m.more_items || []), ...(m.newer_items 
   if (x.disc) r.disque = { nom: x.disc.name, codes: x.disc.ids, arguments: x.disc.args || [], ...(x.disc.formats && { formats: x.disc.formats }), ...(x.disc.env && { env: x.disc.env }), ...(x.disc.programs && { programmes: x.disc.programs }) };
   return r;
 });
+recomps.push(...ajouts);
 recomps.sort((a, b) => a.console.localeCompare(b.console) || a.jeu.localeCompare(b.jeu, "fr") || a.projet.localeCompare(b.projet, "fr"));
 const sortie = path.join(dossier, "..", "app", "recomps-catalogue.json");
 fs.writeFileSync(sortie, JSON.stringify({

@@ -656,6 +656,33 @@ test("recomps : installation, copie du joueur posée, lancement direct, mise à 
   } finally { r.rom = avant; }
 });
 
+test("recomps : Longshot vient de sa propre forge, toujours avec une empreinte", async () => {
+  const r = Recomps.PAR_ID.get("longshot"), base = `${r.forge}/${r.depot}/releases/download/v9.0.0/`, nom = "LongshotLauncher-v9.0.0-windows-x64.exe", bonne = "a".repeat(64);
+  const asset = (n, u = base) => ({ name: n, size: 10, browser_download_url: u + n });
+  const essai = async (assets, sommes) => {
+    const recu = [], racine = tmpDossier("longshot"), lances = [];
+    const m = Recomps.creer({
+      racine: path.join(racine, "recomps"), temp: racine, api: "https://api.test", copies: () => [], jeux: () => [], extraire: async () => assert.fail("rien à extraire"),
+      json: async url => { assert.equal(url, `${r.forge}/api/v1/repos/${r.depot}/releases/latest`); if (!assets) throw new Error("403"); return { tag_name: "v9.0.0", assets }; },
+      texte: async () => sommes,
+      telecharger: async (url, vers, _p, _t, sha) => { recu.push({ url, sha }); fs.writeFileSync(vers, "x"); },
+      executer: async exe => { lances.push(path.basename(exe)); },
+    });
+    const e = await m.installer("longshot", () => {});
+    const c = await m.commande("longshot"); await m.lancer("longshot");
+    return { ...recu[0], version: e.version, verifie: e.verifie, aide: c.aide, lance: lances[0], page: m.tout().recomps.find(x => x.id === "longshot").page };
+  };
+  const autres = [asset("LongshotLauncher-v9.0.0-windows-x64-portable.zip"), asset("LongshotLauncher-v9.0.0-windows-x64-setup.exe"), asset("SHA256SUMS")];
+  const x = await essai([...autres, asset(nom)], `${"b".repeat(64)}  LongshotLauncher-v9.0.0-windows-x64-setup.exe\n${bonne}  ${nom}\n`);
+  assert.deepEqual([x.url, x.sha, x.version, x.verifie, x.lance], [base + nom, bonne, "v9.0.0", true, "LongshotLauncher.exe"]);
+  assert.match(x.aide, /Run portable/); assert.equal(x.page, "https://git.magicbean.dev/MagicBeanDev/Longshot");
+  // Forge muette, empreinte absente, ou fichier hébergé ailleurs : la version connue, jamais un fichier non vérifié.
+  for (const [a, s] of [[null, ""], [[...autres, asset(nom)], "rien"], [[...autres, asset(nom, "https://ailleurs.test/")], `${bonne}  ${nom}`]]) {
+    const y = await essai(a, s); assert.deepEqual([y.url, y.sha, y.version], [r.secours.url, r.secours.sha256, r.secours.version]);
+  }
+  assert.match(r.secours.nom, new RegExp(r.fichier)); assert.match(r.secours.sha256, /^[0-9a-f]{64}$/);
+});
+
 test("recomps : sans copie, ou avec une mauvaise copie, le message dit ce qu'il faut", async () => {
   const r = Recomps.CATALOGUE.find(x => x.reglage === "nesrecomp"), d = tmpDossier("nes");
   const { m } = moteurDeTest({ [r.depot + "/releases"]: null, [r.depot + "/releases?per_page=15"]: [{ tag_name: "pre1", assets: [{ name: "jeu-win64.zip", size: 1, browser_download_url: "https://github.com/x/y/jeu.zip" }] }] }, { "jeu.exe": "x" });

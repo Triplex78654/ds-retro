@@ -340,7 +340,7 @@ function recomps() {
     const R = require("./recomps");
     moteurRecomps = R.creer({
       racine: path.join(app.getPath("userData"), "recomps"), temp: app.getPath("temp"), api: emulateurs.API_GITHUB,
-      json: emulateurs.json, telecharger: emulateurs.telecharger, extraire: emulateurs.extraire, executer: R.executer,
+      json: emulateurs.json, texte: emulateurs.texte, telecharger: emulateurs.telecharger, extraire: emulateurs.extraire, executer: R.executer,
       copies: copiesDuJoueur, jeux: c => copiesDuJoueur(c).map(x => x.chemin),
     });
   }

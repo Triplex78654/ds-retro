@@ -45,7 +45,8 @@ async function voir(r) {
     return v;
   } catch (e) { return { ...v, probleme: String(e.message).slice(0, 200) }; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
-const file = [...R.CATALOGUE], resultat = {};
+// Les projets sur leur propre forge ne sont pas sur GitHub : pas vérifiés ici.
+const file = R.CATALOGUE.filter(r => !r.forge), resultat = {};
 await Promise.all(Array.from({ length: 6 }, async () => { for (let r; (r = file.shift());) { resultat[r.id] = await voir(r).catch(e => ({ projet: r.projet, depot: r.depot, probleme: String(e.message) })); const x = resultat[r.id]; console.log((x.probleme ? "✗ " : "✓ ") + r.id + " · " + (x.probleme || [x.version, x.fichier, x.exe].filter(Boolean).join(" · "))); } }));
 fs.writeFileSync(rapport, "{\n" + Object.keys(resultat).sort().map(k => JSON.stringify(k) + ":" + JSON.stringify(resultat[k])).join(",\n") + "\n}\n");
 const v = Object.values(resultat);
